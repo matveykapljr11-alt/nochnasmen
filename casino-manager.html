@@ -1,0 +1,2024 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Ночная смена — симулятор управления казино</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f0d16'/%3E%3Cpath transform='translate(9 21) scale(0.82)' fill='%23e8c268' d='M0 22.2L15.5 75L36 75L50 48.5L64 75L84.5 75L100 22.2L71.5 45L50 0L28.5 45Z'/%3E%3C/svg%3E">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:#08070c;color:#f2eee4;font-family:'Golos Text',system-ui,-apple-system,sans-serif;overflow:hidden}
+button,input{font-family:'Golos Text',system-ui,sans-serif}
+::-webkit-scrollbar{width:0;height:0}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes glow{0%,100%{box-shadow:0 0 24px rgba(232,194,104,.18)}50%{box-shadow:0 0 44px rgba(232,194,104,.34)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes lineIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+#app{height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden;
+  background:radial-gradient(700px 500px at 50% -5%, rgba(232,194,104,.07), transparent 70%), #0f0d16}
+
+.topbar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:calc(12px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid rgba(255,255,255,.05)}
+.tb-name{font-family:'Unbounded';font-size:14px;font-weight:700;line-height:1.1;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.tb-sub{font-size:10.5px;color:rgba(242,238,228,.45);letter-spacing:.04em}
+.tb-money{font-family:'Unbounded';font-size:16px;font-weight:700;color:#e8c268;text-align:right}
+
+.screen{flex:1;overflow-y:auto;min-height:0;-webkit-overflow-scrolling:touch;animation:fadeIn .2s ease}
+.pad{display:flex;flex-direction:column;gap:14px;padding:16px 16px 26px}
+.h1{font-family:'Unbounded';font-size:28px;font-weight:700;line-height:1.2}
+.h2{font-family:'Unbounded';font-size:21px;font-weight:700}
+.h3{font-family:'Unbounded';font-size:13px;font-weight:600}
+.sub{font-size:14.5px;line-height:1.55;color:rgba(242,238,228,.6)}
+.kicker{font-family:'Unbounded';font-size:11px;letter-spacing:.16em;color:#e8c268}
+.muted{color:rgba(242,238,228,.5)}
+
+.card{border-radius:16px;background:#17141f;border:1px solid rgba(255,255,255,.08)}
+.tap{cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+.tap:active{background:#1c1826;transform:scale(.99)}
+
+.btn{width:100%;padding:15px;border-radius:16px;border:none;
+  background:linear-gradient(160deg,#f0d18a,#d0a94e);color:#181206;
+  font-size:16px;font-weight:700;cursor:pointer;transition:filter .15s,opacity .15s}
+.btn:active{filter:brightness(1.08)}
+.btn[disabled]{opacity:.35;cursor:default}
+.btn-sm{padding:10px 14px;border-radius:12px;font-size:13.5px;width:auto}
+.btn-ghost{width:100%;padding:13px;border-radius:15px;border:1px solid rgba(255,255,255,.14);
+  background:none;color:rgba(242,238,228,.72);font-size:14px;cursor:pointer}
+.btn-gold-o{padding:9px 13px;border-radius:12px;border:1px solid rgba(232,194,104,.5);
+  background:rgba(232,194,104,.1);color:#e8c268;font-size:13px;font-weight:700;cursor:pointer}
+.btn-gold-o[disabled]{opacity:.35}
+.back{align-self:flex-start;background:none;border:none;color:rgba(242,238,228,.5);font-size:14px;cursor:pointer;padding:0}
+
+.chip{padding:8px 13px;border-radius:999px;background:#17141f;border:1px solid rgba(255,255,255,.12);
+  color:rgba(242,238,228,.8);font-size:12.5px;cursor:pointer}
+.chip.on{border-color:#e8c268;color:#e8c268}
+
+.tabbar{flex:none;display:flex;border-top:1px solid rgba(255,255,255,.07);background:#100e18;
+  padding:7px 8px calc(12px + env(safe-area-inset-bottom));gap:2px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;
+  border:none;background:none;cursor:pointer;border-radius:12px}
+.tab .ic{font-size:16px}
+.tab .lb{font-size:10px;font-weight:600}
+
+.toast{position:absolute;bottom:96px;left:50%;transform:translateX(-50%);padding:10px 17px;border-radius:999px;
+  background:rgba(23,20,31,.96);border:1px solid rgba(232,194,104,.45);color:#e8c268;font-size:12.5px;font-weight:600;
+  max-width:88%;text-align:center;animation:toastIn .25s ease;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:60}
+
+.row{display:flex;justify-content:space-between;align-items:center}
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:2px;transition:width .6s ease}
+.pill{padding:6px 11px;border-radius:999px;background:rgba(232,194,104,.12);
+  border:1px solid rgba(232,194,104,.35);color:#e8c268;font-size:11.5px;font-weight:600;white-space:nowrap}
+.ico{flex:none;width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.ava{flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-family:'Unbounded';font-weight:700;color:#181206}
+.hero{border-radius:20px;padding:16px;background:linear-gradient(160deg,#231d2e,#151220);
+  border:1px solid rgba(232,194,104,.3);display:flex;flex-direction:column;gap:12px}
+
+.overlay{position:absolute;inset:0;background:rgba(8,7,12,.94);z-index:70;
+  display:flex;flex-direction:column;justify-content:center;padding:32px 26px;gap:14px}
+.nl{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;animation:lineIn .3s ease both}
+.nl .d{flex:none;width:6px;height:6px;border-radius:50%;margin-top:6px}
+
+.sheet-wrap{position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(5,4,9,.6)}
+.sheet{background:#141120;border-top-left-radius:26px;border-top-right-radius:26px;
+  border-top:1px solid rgba(255,255,255,.1);padding:8px 18px calc(22px + env(safe-area-inset-bottom));
+  animation:sheetUp .24s cubic-bezier(.2,.9,.3,1);max-height:86%;overflow-y:auto}
+.grab{width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin:6px auto 14px}
+
+.warn{border-radius:13px;padding:10px 13px;font-size:12.5px;line-height:1.45;display:flex;gap:8px;align-items:flex-start}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+.stat{border-radius:14px;padding:11px 12px;background:#17141f;border:1px solid rgba(255,255,255,.07);
+  display:flex;flex-direction:column;gap:7px}
+.num{font-family:'Unbounded';font-weight:700}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar"></div>
+  <div class="screen" id="screen"></div>
+  <div id="tabbar"></div>
+  <div id="sheet"></div>
+  <div id="overlay"></div>
+  <div id="toast"></div>
+</div>
+
+<script>
+'use strict';
+/* ============================ платформа ============================ */
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0f0d16'); tg.setBackgroundColor('#0f0d16'); } catch(e){} }
+const hap = t => { try { tg.HapticFeedback.impactOccurred(t || 'light'); } catch(e){} };
+const notif = t => { try { tg.HapticFeedback.notificationOccurred(t); } catch(e){} };
+
+/* ============================ утилиты ============================ */
+const GOLD='#e8c268', GREEN='#4fc47f', RED='#e05252', BLUE='#8fc0ec', VIOLET='#b79ae0';
+const MUT='rgba(242,238,228,.5)';
+const KEY='casino-manager-v2';
+const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const chance=p=>Math.random()<p;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const fmt=n=>Math.round(n).toLocaleString('ru-RU').replace(/ /g,' ').replace(/,/g,' ');
+const sgn=n=>(n>0?'+':'')+fmt(n);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ============================ контент ============================ */
+const ROOMS = {
+  hall:  { name:'Основной зал', icon:'♠', cap:45, spend:1.00, cost:0,      upkeep:4200,  role:'dealer',    need:l=>l,            lvlReq:1, desc:'Рулетка и блэкджек. Сердце заведения.' },
+  slots: { name:'Автоматы',     icon:'◎', cap:38, spend:0.72, cost:65000,  upkeep:5200,  role:'tech',      need:l=>Math.ceil(l/2), lvlReq:1, desc:'Много гостей, маленький чек. Ломаются без техника.' },
+  bar:   { name:'Бар',          icon:'▤', cap:26, spend:0.48, cost:48000,  upkeep:3100,  role:'bartender', need:l=>l,            lvlReq:1, desc:'Держит гостей в зале и поднимает сервис.' },
+  show:  { name:'Сцена',        icon:'♪', cap:40, spend:0.34, cost:130000, upkeep:7400,  role:'bartender', need:l=>Math.ceil(l/2), lvlReq:2, desc:'Шоу разгоняет слухи о заведении.' },
+  poker: { name:'Покерный зал', icon:'♣', cap:16, spend:2.45, cost:190000, upkeep:6800,  role:'dealer',    need:l=>l*2,          lvlReq:3, desc:'Огромный чек — и магнит для шулеров.' },
+  vip:   { name:'VIP-зал',      icon:'@crown', cap:9,  spend:7.20, cost:420000, upkeep:14000, role:'dealer',    need:l=>l*2,          lvlReq:4, desc:'Тихие деньги и очень громкие проблемы.' }
+};
+const ROOM_IDS = Object.keys(ROOMS);
+const upCost = (id,lvl) => Math.round((ROOMS[id].cost || 90000) * 0.75 * Math.pow(1.72, lvl-1) / 1000) * 1000;
+
+const ROLES = {
+  dealer:    { name:'Крупье',   icon:'♠', base:1250 },
+  guard:     { name:'Охрана',   icon:'▣', base:1550 },
+  bartender: { name:'Бармен',   icon:'▤', base:980 },
+  tech:      { name:'Техник',   icon:'⚙', base:1150 }
+};
+const TRAITS = [
+  { id:'vet',   name:'ветеран',      good:true,  note:'опыт: +мастерство' },
+  { id:'char',  name:'харизматичный',good:true,  note:'гости оставляют больше' },
+  { id:'hon',   name:'честный',      good:true,  note:'не ворует, замечает чужое' },
+  { id:'lazy',  name:'ленивый',      good:false, note:'падает мораль смены' },
+  { id:'greedy',name:'жадный',       good:false, note:'риск краж из кассы' },
+  { id:'hot',   name:'вспыльчивый',  good:false, note:'конфликты в зале' }
+];
+const NAMES_M=['Марк','Тимур','Алекс','Гоша','Рустам','Захар','Влад','Кирилл','Артур','Давид','Илья','Юсуф'];
+const NAMES_F=['Соня','Мира','Лена','Нина','Ева','Дана','Рита','Юля','Алиса','Камила','Тая','Вера'];
+const AVA=['linear-gradient(160deg,#f0d18a,#d0a94e)','linear-gradient(160deg,#9fb8d8,#5aa2e0)',
+  'linear-gradient(160deg,#b8e0c4,#4fc47f)','linear-gradient(160deg,#e0b8d4,#c47fb0)',
+  'linear-gradient(160deg,#d8c8a0,#a89060)','linear-gradient(160deg,#c0b0e8,#8f7ad0)'];
+
+const UPG = {
+  cams:  { name:'Камеры',        icon:'▣', max:3, cost:l=>[32000,78000,160000][l], eff:'+12 к безопасности за уровень' },
+  train: { name:'Тренинг охраны',icon:'♦', max:3, cost:l=>[24000,60000,130000][l], eff:'+7 к безопасности, меньше драк' },
+  audit: { name:'Внутренний аудит',icon:'≡',max:2, cost:l=>[45000,120000][l],      eff:'−внимание властей, мягче штрафы' }
+};
+
+/* ============================ фирменный знак ============================
+   Корона одним замкнутым контуром: никаких наложенных фигур, а значит
+   и никаких тонких швов на стыках. Геометрия строго симметрична —
+   правая половина зеркалит левую относительно x=50.
+   Ромб в центре — деталь для крупных размеров; мельче 40 px он
+   превращается в грязную точку, поэтому там отключается.            */
+const CROWN_D   = 'M0 22.2L15.5 75L36 75L50 48.5L64 75L84.5 75L100 22.2L71.5 45L50 0L28.5 45Z';
+const CROWN_GEM = 'M50 57.8L53.4 62L50 66.2L46.6 62Z';
+
+function crown(size, opts) {
+  const o = opts || {};
+  const gem = o.gem === undefined ? size >= 40 : o.gem;
+  return `<svg viewBox="0 0 100 75" width="${size}" height="${Math.round(size*0.75)}"
+    fill="currentColor" style="display:block;overflow:visible" aria-hidden="true">
+    <path d="${CROWN_D}"/>${gem ? `<path d="${CROWN_GEM}"/>` : ''}</svg>`;
+}
+// иконка может быть символом или фирменным знаком
+const ic = (s, size) => s === '@crown' ? crown(size || 16) : s;
+
+/* ============================ монетизация ============================
+   Принцип: за деньги не продаётся случайный результат. Только информация,
+   удобство и косметика. Никаких платных «сундуков» — это игра про казино,
+   а не казино.
+   Реальная оплата идёт через Telegram Stars: бот создаёт ссылку методом
+   createInvoiceLink (Bot API), фронт открывает её через tg.openInvoice.
+   Пока PAY_ENDPOINT пуст, покупки работают в демо-режиме без списаний.   */
+const API_BASE    = '';         // адрес casino-manager-bot.js, напр. 'https://bot.example.com'
+const AD_PROVIDER = null;       // напр. window.Adsgram?.init({blockId:'...'})
+
+// Оплата работает только внутри Telegram и только с поднятым бэкендом.
+// Без них магазин остаётся в демо-режиме и ничего не списывает.
+const online = () => !!API_BASE && !!(tg && tg.initData);
+
+async function api(path, extra) {
+  if (!online()) return null;
+  try {
+    const r = await fetch(API_BASE + path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ initData: tg.initData }, extra || {}))
+    });
+    return await r.json();
+  } catch (e) { return null; }
+}
+
+// Права приходят с сервера и перетирают локальные: подделать их в консоли нельзя,
+// а при переустановке приложения покупки возвращаются сами.
+function applyState(s) {
+  if (!s || s.error) return false;
+  g.plus = !!s.plus; g.consult = s.consult | 0; g.revive = s.revive | 0;
+  save(); return true;
+}
+
+async function syncShop() {
+  const s = await api('/api/state');
+  if (!applyState(s)) return;
+  if (s.cash > 0) {                                  // купленные жетоны забираются один раз
+    const c = await api('/api/claim');
+    if (c && c.claimed > 0) { g.money += c.claimed; applyState(c); toast('Инвестор перевёл ' + fmt(c.claimed)); }
+  }
+  render();
+}
+
+// Расходник тратится на сервере, иначе его можно было бы «дотратить» из консоли
+async function spend(what) {
+  if (!online()) {
+    if (what === 'consult' && g.consult > 0) { g.consult--; save(); return true; }
+    if (what === 'revive'  && g.revive  > 0) { g.revive--;  save(); return true; }
+    return false;
+  }
+  const s = await api('/api/consume', { what });
+  if (s && !s.error) { applyState(s); return true; }
+  applyState(s);
+  return false;
+}
+
+const SHOP = [
+  { id:'consult5', name:'Консультант · 5 визитов', stars:75, icon:'◔',
+    desc:'Перед решением показывает реальные последствия каждого варианта.',
+    grant:()=>{ g.consult += 5; } },
+  { id:'revive1', name:'Второй шанс', stars:50, icon:'↺',
+    desc:'Инвестор выкупит долги, если заведение закроют. Одно спасение.',
+    grant:()=>{ g.revive += 1; } },
+  { id:'cash250', name:'Инвестор · 250 000 жетонов', stars:100, icon:'◈',
+    desc:'Разовое вливание капитала в кассу.',
+    grant:()=>{ g.money += 250000; } },
+  { id:'cash700', name:'Инвестор · 700 000 жетонов', stars:250, icon:'◈',
+    desc:'Хватит на VIP-зал и хороший штат.',
+    grant:()=>{ g.money += 700000; } },
+  { id:'plus', name:'Ночная смена+', stars:400, icon:'@crown', once:true,
+    desc:'Навсегда: 5 кандидатов вместо 3, бесплатный консультант каждую 3-ю ночь, одно спасение за забег и золотая вывеска.',
+    grant:()=>{ g.plus = true; } }
+];
+
+function owned(item) { return item.once && item.id === 'plus' && g.plus; }
+
+async function buy(item) {
+  if (owned(item)) return;
+  if (!online()) return grant(item, true);           // демо-режим: без оплаты
+  toast('Открываю счёт…');
+  const r = await api('/api/invoice', { item: item.id });
+  if (!r || !r.link) return toast(r && r.error === 'уже куплено' ? 'Уже куплено' : 'Магазин недоступен');
+  tg.openInvoice(r.link, async status => {
+    if (status === 'paid') {
+      await syncShop();                              // товар выдал сервер — просто забираем актуальные права
+      notif('success'); toast(item.name + ' — активировано');
+    } else if (status === 'failed') toast('Оплата не прошла');
+  });
+}
+
+// локальная выдача — только для демо-режима без бэкенда
+function grant(item, demo) {
+  item.grant();
+  g.purchases.push(item.id);
+  notif('success'); save(); render();
+  toast((demo ? 'Демо · ' : '') + item.name + ' — активировано');
+}
+
+/* Реклама с вознаграждением: удвоить прибыль ночи. Бесплатно для игрока,
+   монетизируется рекламной сетью (Adsgram и аналоги). */
+function watchAd(onDone) {
+  const ov = document.getElementById('overlay');
+  const finish = ok => { ov.innerHTML = ''; if (ok) onDone(); };
+  if (AD_PROVIDER) { AD_PROVIDER.show().then(() => finish(true)).catch(() => finish(false)); return; }
+  ov.innerHTML = `<div class="overlay" style="align-items:center;text-align:center">
+    <div class="kicker">РЕКЛАМА</div>
+    <div class="sub">Здесь показывается ролик рекламной сети.<br>В демо-режиме награда выдаётся сразу.</div>
+    <button class="btn" style="max-width:260px" ${A(() => finish(true))}>Получить награду</button>
+    <button class="btn-ghost" style="max-width:260px" ${A(() => finish(false))}>Отмена</button></div>`;
+}
+
+/* ============================ состояние ============================ */
+let g = null;
+
+function newGame() {
+  return {
+    v:2, screen:'onboard', obStep:0, name:'', manager:null,
+    day:1, money:130000, debt:0,
+    rep:42, morale:70, heat:8, hype:18,
+    secBonus:0, servBonus:0,
+    rooms:{ hall:1, slots:0, bar:0, show:0, poker:0, vip:0 },
+    upg:{ cams:0, train:0, audit:0 },
+    staff:[], candidates:[], nid:1,
+    totalEarned:0, bestNight:0, nights:0, level:1,
+    goals:{}, report:null, chain:null, over:null,
+    evq:[],        // события на эту ночь (может быть несколько)
+    seen:[],       // недавно показанные — не повторяем
+    queue:[],      // отложенные продолжения сюжетов {id, at}
+    lastHire:0,
+    // монетизация
+    plus:false, consult:0, revive:0, plusReviveUsed:false,
+    adNight:0, evHinted:false, purchases:[]
+  };
+}
+const save=()=>{ try{ localStorage.setItem(KEY, JSON.stringify(g)); }catch(e){} };
+// сохранения с прошлых версий сливаются с дефолтами, чтобы новые поля не были undefined
+const load=()=>{ try{ const r=localStorage.getItem(KEY); if(r){ const p=JSON.parse(r);
+  if(p && p.v===2){ const s = Object.assign(newGame(), p);
+    if (p.ev && !p.evq) s.evq = [p.ev];             // сохранения до колоды событий
+    if (!Array.isArray(s.evq)) s.evq = [];
+    return s; } } }catch(e){} return null; };
+
+/* ============================ штат ============================ */
+function mkPerson(role, minSkill) {
+  const female = chance(.45);
+  const name = female ? pick(NAMES_F) : pick(NAMES_M);
+  let skill = Math.max(minSkill||1, 1 + Math.floor(Math.random()*5));
+  const trait = chance(.6) ? pick(TRAITS) : null;
+  if (trait && trait.id==='vet') skill = Math.min(5, skill+1);
+  const salary = Math.round(ROLES[role].base * (0.65 + skill*0.16) / 10) * 10;
+  return { id:g?g.nid++:0, name, role, skill, salary, trait: trait?trait.id:null,
+           mood:70, ava: pick(AVA), init:name[0] };
+}
+const traitOf = p => TRAITS.find(t=>t.id===p.trait);
+const roleStaff = r => g.staff.filter(s=>s.role===r);
+// «сила» роли: мастерство важнее количества
+const rolePower = r => roleStaff(r).reduce((a,s)=>a + (0.55 + s.skill*0.18) * (0.7 + s.mood/230), 0);
+
+function needOf(role) {
+  let n = 0;
+  for (const id of ROOM_IDS) {
+    const lvl = g.rooms[id];
+    if (lvl > 0 && ROOMS[id].role === role) n += ROOMS[id].need(lvl);
+  }
+  if (role === 'guard') n = Math.ceil(capacity() / 55);
+  return n;
+}
+const cover = role => { const n = needOf(role); return n === 0 ? 1 : Math.min(1.15, rolePower(role) / n); };
+
+function capacity() {
+  let c = 0;
+  for (const id of ROOM_IDS) c += ROOMS[id].cap * g.rooms[id];
+  return c;
+}
+function payroll() { return g.staff.reduce((a,s)=>a+s.salary,0); }
+function upkeep() {
+  let u = 0;
+  for (const id of ROOM_IDS) u += ROOMS[id].upkeep * g.rooms[id];
+  return Math.round(u * (g.manager === 'mark' ? 0.88 : 1));
+}
+
+/* ============================ производные показатели ============================ */
+const REV_BASE = 470;                       // выручка с гостя в «эталонном» зале
+const demandOf = () => Math.round(10 + g.rep * 0.9 + g.hype * 1.0);
+
+function security() {
+  const need = needOf('guard'), pw = rolePower('guard');
+  let s = 14 + pw * 11 + g.upg.cams * 12 + g.upg.train * 7 + g.secBonus;
+  if (pw < need) s -= (need - pw) * 10;      // штраф пропорционален нехватке
+  return Math.round(clamp(s));
+}
+function service() {
+  let s = 30 + rolePower('bartender') * 5 + g.rooms.bar * 8 + g.rooms.show * 4
+        + (g.morale - 50) * 0.25 + g.servBonus + (g.manager === 'sonya' ? 8 : 0);
+  if (cover('dealer') < 1) s -= 14;
+  return Math.round(clamp(s));
+}
+const LEVELS = [0, 120000, 300000, 600000, 1100000, 2000000, 3500000];
+function levelOf() { let l=1; for (let i=1;i<LEVELS.length;i++) if (g.totalEarned>=LEVELS[i]) l=i+1; return l; }
+function levelTitle(l){ return ['Подвал','Маленькое казино','Заметное место','Клуб для своих','Легенда города','Империя','Синдикат'][Math.min(l-1,6)]; }
+
+/* ============================ цели ============================ */
+const GOALS = [
+  { id:'g1', name:'Пережить 5 ночей',            hint:'Просто не закрыться',                  ok:()=>g.nights>=5,                    rew:25000 },
+  { id:'g2', name:'Заработать 250 000 всего',    hint:'Суммарная прибыль',                    ok:()=>g.totalEarned>=250000,          rew:40000 },
+  { id:'g3', name:'Безопасность 70+',            hint:'Охрана и камеры',                      ok:()=>security()>=70,                 rew:35000 },
+  { id:'g4', name:'Штат из 8 человек',           hint:'Собери команду',                       ok:()=>g.staff.length>=8,              rew:30000 },
+  { id:'g5', name:'Открыть Сцену',               hint:'Шоу привлекает толпу',                 ok:()=>g.rooms.show>0,                 rew:45000 },
+  { id:'g6', name:'Открыть Покерный зал',        hint:'Большой чек, большой риск',            ok:()=>g.rooms.poker>0,                rew:80000 },
+  { id:'g7', name:'Репутация 75+',               hint:'Сервис решает',                        ok:()=>g.rep>=75,                      rew:60000 },
+  { id:'g8', name:'Ночь с прибылью 150 000+',    hint:'Одна идеальная ночь',                  ok:()=>g.bestNight>=150000,            rew:70000 },
+  { id:'g9', name:'Открыть VIP-зал',             hint:'Тихие деньги',                         ok:()=>g.rooms.vip>0,                  rew:150000 },
+  { id:'g10',name:'Пережить 30 ночей',           hint:'Ты выстроил бизнес',                   ok:()=>g.nights>=30,                   rew:200000 }
+];
+
+/* ============================ колода событий ============================ */
+const EVENTS = [
+  { id:'cheat', kicker:'СЛУЖБА БЕЗОПАСНОСТИ · 23:41', w:3,
+    title:'Подозрительный гость за столом №3',
+    text:'Гость в сером пиджаке выигрывает четвёртую раздачу подряд. Крупье нервничает, камеры пока чисты.',
+    ch:[
+      { l:'Незаметно наблюдать',        h:'Медленно, но точно',            fx:{sec:6,rep:2},         out:'Через двадцать минут охрана взяла его с меченой колодой — вместе с вашим же крупье. Тихо, без сцены.' },
+      { l:'Попросить его выйти',        h:'Быстро, но грубо',              fx:{sec:2,rep:-5},        out:'Гость ушёл. Зал видел сцену, постоянные посетители переглянулись. Виновника так и не нашли.' },
+      { l:'Вызвать специалиста',        h:'−15 000 · надёжно',             fx:{money:-15000,sec:14}, out:'Эксперт за час нашёл метку на жетонах и указал на крупье третьего стола. Дорого, зато чисто.' },
+      { l:'Закрыть стол до утра',       h:'Потеря выручки',                fx:{money:-9000,sec:8,rep:-1}, out:'Стол опечатан, техники разбирают шафл-машину. Касса за вечер просела, но слухи не пошли.' }
+    ]},
+  { id:'insp', kicker:'ГОРОДСКАЯ КОМИССИЯ · 09:10', w:2, cond:()=>g.heat>35,
+    title:'Внеплановая проверка документов',
+    text:'В приёмной стоит человек с папкой и очень терпеливым лицом. Он готов подождать, но недолго.',
+    ch:[
+      { l:'Показать всё как есть',      h:'Честно. Возможен штраф',        fx:{heat:-22,money:-25000}, out:'Штраф выписан, но папку закрыли. В следующий раз к вам придут нескоро.' },
+      { l:'Пригласить на ужин',         h:'−40 000 · риск',                fx:{money:-40000,heat:-12}, out:'Ужин удался. Проверяющий уехал довольным — но теперь у вас есть знакомый, который знает дорогу.' },
+      { l:'Сослаться на аудит',         h:'Работает при внутреннем аудите',fx:{heat:-30},              out:'Папка внутреннего аудита произвела впечатление. Проверку свернули за двадцать минут.', req:()=>g.upg.audit>0 }
+    ]},
+  { id:'strike', kicker:'РАЗДЕВАЛКА · 18:20', w:2, cond:()=>g.morale<55,
+    title:'Смена отказывается выходить в зал',
+    text:'Крупье собрались у служебного входа. Разговор идёт о переработках и о том, что премии не было уже давно.',
+    ch:[
+      { l:'Выплатить премию',           h:'−1 ФОТ · мораль вверх',         fx:{payroll:-1,morale:22},  out:'Конверты разошлись за минуту. Смена вышла в зал улыбаясь — гости это заметили.' },
+      { l:'Пообещать разобраться',      h:'Бесплатно, но ненадолго',       fx:{morale:6,rep:-1},       out:'Слова подействовали на один вечер. Все всё поняли.' },
+      { l:'Жёстко напомнить о контракте',h:'Порядок ценой доверия',        fx:{morale:-14,sec:4},      out:'Смена вышла молча. Работают ровно по инструкции, ни шагом больше.' }
+    ]},
+  { id:'vip', kicker:'ХОСТЕС · 22:05', w:2, cond:()=>g.rep>50,
+    title:'Приехал человек с очень большими деньгами',
+    text:'Кортеж у входа. Гость хочет отдельный стол, тишину и лимит выше вашего.',
+    ch:[
+      { l:'Поднять лимит для него',     h:'Крупный куш или крупный минус',  fx:{gamble:true},          out:'' },
+      { l:'Отказать вежливо',           h:'Безопасно',                      fx:{rep:-3,heat:-3},       out:'Гость уехал без скандала. Охрана выдохнула, бухгалтерия — нет.' },
+      { l:'Отдать VIP-зал целиком',     h:'Нужен VIP-зал',                  fx:{money:95000,heat:9,rep:5}, out:'Ночь прошла за закрытыми дверями. Утром в сейфе стало заметно теснее.', req:()=>g.rooms.vip>0 }
+    ]},
+  { id:'fire', kicker:'ТЕХНИЧЕСКАЯ СЛУЖБА · 02:15', w:2, cond:()=>g.rooms.slots>0,
+    title:'Задымление в зале автоматов',
+    text:'Проводка старая, нагрузка выросла после последнего апгрейда. Пахнет горелым.',
+    ch:[
+      { l:'Эвакуировать зал',           h:'Безопасно, но дорого',           fx:{money:-18000,rep:2,sec:5}, out:'Гостей вывели за четыре минуты. Никто не пострадал, а в городе заговорили, что у вас порядок.' },
+      { l:'Тихо отключить один ряд',    h:'Экономно, но рискованно',        fx:{money:-4000,heat:6,risk:'fire'}, out:'Ряд обесточили, гости ничего не заметили. Проблема осталась в стене.' }
+    ]},
+  { id:'press', kicker:'ГОРОДСКОЙ ЖУРНАЛ · 12:00', w:2, cond:()=>g.rep>35,
+    title:'О вас хотят написать материал',
+    text:'Журналистка просит вечер, доступ в залы и честный разговор. Или можно просто купить полосу.',
+    ch:[
+      { l:'Пустить и всё показать',     h:'Честно · зависит от сервиса',    fx:{pressHonest:true},     out:'' },
+      { l:'Купить рекламную полосу',    h:'−35 000 · +ажиотаж',             fx:{money:-35000,hype:26}, out:'Разворот вышел красивым и абсолютно беззубым. Народу прибавилось.' },
+      { l:'Отказать',                   h:'Ничего не меняется',             fx:{hype:-4},              out:'Материал вышел без вас — и с фотографией конкурентов.' }
+    ]},
+  { id:'debtman', kicker:'СЛУЖЕБНЫЙ ВХОД · 03:40', w:2, cond:()=>g.day>6,
+    title:'Гость проиграл больше, чем имел',
+    text:'Мужчина подписал расписку на 60 000 и просит время. Охрана ждёт вашего слова.',
+    ch:[
+      { l:'Дать неделю',                h:'Может вернуть, может нет',       fx:{debtGamble:true},      out:'' },
+      { l:'Простить долг',              h:'Дорого, но красиво',             fx:{rep:7,morale:5},       out:'Он ушёл, не поднимая глаз. К утру половина города знала, что у вас не ломают людей.' },
+      { l:'Передать «решателям»',       h:'Деньги вернутся. И внимание',    fx:{money:45000,heat:16,rep:-8}, out:'Деньги привезли к обеду. Никто не спрашивал, как именно.' }
+    ]},
+  { id:'poach', kicker:'КОНКУРЕНТЫ · 16:30', w:2, cond:()=>g.staff.length>3,
+    title:'Вашего человека переманивают',
+    text:'«Гранд» напротив предлагает вашему сотруднику полтора оклада. Он пришёл сказать об этом сам — это хороший знак.',
+    ch:[
+      { l:'Поднять зарплату',           h:'Навсегда дороже',                fx:{raise:true},           out:'Он остался. Остальные заметили, что за честность здесь платят.' },
+      { l:'Отпустить',                  h:'Минус человек',                  fx:{lose:true},            out:'Ушёл в тот же вечер. Смена перекрывается с трудом.' },
+      { l:'Предложить долю с зала',     h:'Мораль вверх, чуть дороже',      fx:{morale:12,payroll:-0.3}, out:'Схему обсуждали до утра. Теперь ему выгодно, чтобы зал был полон.' }
+    ]},
+  { id:'blackout', kicker:'ГОРОДСКИЕ СЕТИ · 01:05', w:1, cond:()=>g.day>4,
+    title:'Свет погас во всём квартале',
+    text:'Аварийный контур держит кассу и камеры сорок минут. Зал полон.',
+    ch:[
+      { l:'Раздать напитки за счёт зала',h:'−12 000 · гости запомнят',      fx:{money:-12000,rep:6,hype:8}, out:'Свечи, бармен с фонарём и импровизированное шоу. Половина зала снимала это на телефон.' },
+      { l:'Закрыться на ночь',          h:'Потеря вечера',                  fx:{closeNight:true},      out:'Гостей проводили, кассу опечатали. Ночь вычеркнута.' },
+      { l:'Работать в темноте',         h:'Риск краж',                      fx:{risk:'dark',heat:4},   out:'Работали при фонарях. Утром пересчёт кассы занял три часа.' }
+    ]},
+  { id:'launder', kicker:'ЧЕЛОВЕК БЕЗ ИМЕНИ · 04:00', w:1, cond:()=>g.day>10,
+    title:'Предложение, от которого легко отказаться',
+    text:'Вежливый человек просит «прогонять» через кассу небольшие суммы. Обещает щедрый процент и никаких вопросов.',
+    ch:[
+      { l:'Согласиться',                h:'+120 000 · много внимания',      fx:{money:120000,heat:34,rep:-4}, out:'Деньги пришли в тот же день. И где-то в городе в вашей папке появился новый лист.' },
+      { l:'Отказать',                   h:'Спокойно спать',                 fx:{heat:-6,morale:4},     out:'Он не расстроился. Сказал, что зайдёт через год.' },
+      { l:'Отказать и сообщить',        h:'Риск, но чистая репутация',      fx:{heat:-20,rep:6,risk:'revenge'}, out:'Комиссия оценила жест. Кое-кто в городе — не очень.' }
+    ]},
+  { id:'renov', kicker:'УПРАВЛЯЮЩИЙ · 11:00', w:2, cond:()=>g.rooms.hall>=2,
+    title:'Зал выглядит уставшим',
+    text:'Ковролин протёрт, половина ламп в тёплом свете уже не тёплая. Гости не жалуются — они просто уходят раньше.',
+    ch:[
+      { l:'Полный ремонт',              h:'−70 000 · сервис и репутация',   fx:{money:-70000,serv:10,rep:5}, out:'Три дня пыли — и зал снова выглядит дороже, чем стоит.' },
+      { l:'Косметика',                  h:'−22 000 · немного',              fx:{money:-22000,serv:4},  out:'Свет поменяли, ковролин замаскировали. На месяц хватит.' },
+      { l:'Оставить как есть',          h:'Бесплатно',                      fx:{serv:-4,rep:-2},       out:'Пока никто не сказал вслух. Это ненадолго.' }
+    ]},
+  { id:'brawl', kicker:'ОХРАНА · 00:50', w:2, cond:()=>g.rep>30,
+    title:'Драка у бара',
+    text:'Двое постоянных гостей не поделили место. Один из них — тот, кто оставляет здесь много денег.',
+    ch:[
+      { l:'Вывести обоих',              h:'Правила для всех',               fx:{rep:3,sec:4,money:-6000}, out:'Обоих вывели одинаково вежливо. Зал одобрительно загудел.' },
+      { l:'Вывести того, кто беднее',   h:'Деньги важнее',                  fx:{money:8000,rep:-7,morale:-6}, out:'Крупный гость остался. Персонал сделал выводы о том, как здесь всё устроено.' },
+      { l:'Замять и налить обоим',      h:'−9 000 · всем неловко',          fx:{money:-9000,rep:1,serv:2}, out:'Через час они уже обнимались. К утру не помнили, из-за чего всё было.' }
+    ]},
+  { id:'lucky', kicker:'ОСНОВНОЙ ЗАЛ · 21:30', w:1,
+    title:'Гостю невероятно везёт',
+    text:'Никакого мошенничества — просто чистая удача, восьмой выигрыш подряд. Вокруг стола собралась толпа.',
+    ch:[
+      { l:'Дать ему играть дальше',     h:'Шоу за ваш счёт',                fx:{money:-40000,rep:9,hype:18}, out:'Он ушёл с деньгами, а зал — с историей, которую пересказывают до сих пор.' },
+      { l:'Мягко снизить лимиты',       h:'Спасти кассу',                   fx:{money:-8000,rep:-4},   out:'Толпа разошлась разочарованной. Касса цела.' }
+    ]},
+  { id:'steal', kicker:'БУХГАЛТЕРИЯ · 07:00', w:2, cond:()=>g.staff.length>4 && g.morale<70,
+    title:'В кассе не сходится',
+    text:'Недостача небольшая, но третью ночь подряд. Камеры смотрят не туда, где это происходит.',
+    ch:[
+      { l:'Тихое расследование',        h:'Нужна безопасность',             fx:{investigate:true},     out:'' },
+      { l:'Собрать всех и объявить',    h:'Быстро, но обидно',              fx:{morale:-12,sec:6},     out:'Недостачи прекратились в ту же ночь. И два человека перестали смотреть вам в глаза.' },
+      { l:'Списать и забыть',           h:'Дешевле нервов',                 fx:{money:-14000,morale:3},out:'Сумму закрыли из своих. Кто-то в зале это точно заметил.' }
+    ]},
+
+  /* ---------- криминал и безопасность ---------- */
+  { id:'roof', kicker:'СЛУЖЕБНЫЙ ВХОД · 02:30', w:2, cond:()=>g.day>5,
+    title:'Пришли предложить защиту',
+    text:'Двое в хороших пальто вежливо объясняют, что район сложный, а вы тут новенький. Просят десять процентов и обещают, что проблем не будет.',
+    ch:[
+      { l:'Согласиться платить',   h:'Спокойно, но дорого',   fx:{money:-45000,sec:8,heat:6}, out:'Конверт приняли без пересчёта. Ближайшие недели действительно тихие.' },
+      { l:'Отказать',              h:'Проверка на прочность', fx:{sec:2,morale:3}, out:'Их это не удивило. Уходя, старший сказал, что зайдёт посмотреть, как у вас дела.', next:{id:'roofback', in:3} },
+      { l:'Сообщить в полицию',    h:'Риск и внимание',       fx:{heat:12,rep:4},  out:'Заявление приняли. В районе об этом узнали быстрее, чем в отделении.', next:{id:'roofback', in:2} }
+    ]},
+  { id:'roofback', only:true, kicker:'ПАРКОВКА · 04:10',
+    title:'Они вернулись',
+    text:'Те же пальто, другой тон. У служебного входа стоят трое, и разговор на этот раз короткий.',
+    ch:[
+      { l:'Выставить охрану',      h:'Зависит от безопасности',
+        fx:{ stat:{ key:'sec', need:55,
+          hi:{ fx:{rep:8,morale:8,sec:4}, out:'Ваши вышли плотной стеной, и гости даже не заметили. Больше эти люди не приезжали.' },
+          lo:{ fx:{money:-60000,rep:-6,morale:-10}, out:'Охрана оказалась слабее. Разбитые двери и выручку за вечер пришлось просто списать.' } } } },
+      { l:'Заплатить сейчас',      h:'−70 000 · вопрос закрыт', fx:{money:-70000,heat:4}, out:'Деньги передали в машине. Вопрос закрыт — до следующего раза.' },
+      { l:'Позвать знакомых',      h:'Свои методы',           fx:{money:-25000,heat:14,rep:-3,sec:6}, out:'Приехали другие люди, поговорили во дворе. Утром никого не было.' }
+    ]},
+  { id:'robbery', kicker:'КАССА · 03:55', w:2, cond:()=>g.day>8,
+    title:'Попытка вынести кассу',
+    text:'Двое в масках зашли через служебный коридор. Сигнализация сработала, но между ними и сейфом только ваша охрана.',
+    ch:[
+      { l:'Дать охране действовать', h:'Всё решает безопасность',
+        fx:{ stat:{ key:'sec', need:50,
+          hi:{ fx:{rep:10,sec:6,morale:6}, out:'Их положили на пол за полминуты. К утру об этом знал весь район — и это лучшая реклама, чем любая афиша.' },
+          lo:{ fx:{money:-85000,rep:-5,morale:-12,heat:8}, out:'Охрана не успела. Сейф вскрыт, один сотрудник в больнице, полиция приедет к обеду.' } } } },
+      { l:'Отдать деньги молча',   h:'Люди дороже',           fx:{money:-55000,rep:3,morale:4}, out:'Никто не пострадал. Вы сказали смене, что деньги — это только деньги, и вам поверили.' }
+    ]},
+  { id:'counterfeit', kicker:'КАССА · 01:20', w:2, cond:()=>g.day>6,
+    title:'В обороте фальшивые жетоны',
+    text:'Кассир нашёл партию подделок — вес тот же, кромка другая. Значит, кто-то уже сдавал их сегодня.',
+    ch:[
+      { l:'Заменить всю партию жетонов', h:'−40 000 · надёжно', fx:{money:-40000,sec:10,rep:2}, out:'За ночь поменяли всё. Дорого, но теперь любая подделка видна с первого взгляда.' },
+      { l:'Проверять на входе',    h:'Медленно, гости ждут',  fx:{serv:-6,sec:6}, out:'Очередь у входа выросла вдвое. Зато две подделки перехватили сразу.' },
+      { l:'Не поднимать шум',      h:'Тихо, но дороже потом', fx:{money:-12000,risk:'fake'}, out:'Партию изъяли молча. Тот, кто их принёс, всё ещё где-то в зале.' }
+    ]},
+  { id:'scout', kicker:'НАБЛЮДЕНИЕ · 23:15', w:2, cond:()=>g.day>7,
+    title:'Наводчик считает вашу выручку',
+    text:'Мужчина третью ночь сидит у бара, ничего не играет и запоминает, во сколько инкассаторы подъезжают к служебному входу.',
+    ch:[
+      { l:'Сменить график инкассации', h:'−8 000 · разумно',  fx:{money:-8000,sec:9}, out:'Новый график знают три человека. Наблюдатель ещё неделю приходил впустую.' },
+      { l:'Поговорить напрямую',   h:'Зависит от безопасности',
+        fx:{ stat:{ key:'sec', need:45,
+          hi:{ fx:{sec:7,rep:2}, out:'Он выслушал, допил и ушёл. Больше не появлялся — понял, что здесь считать нечего.' },
+          lo:{ fx:{heat:6,rep:-3}, out:'Он посмеялся и остался сидеть. Вечером у входа появилась вторая машина.' } } } },
+      { l:'Не обращать внимания',  h:'Может, показалось',     fx:{risk:'dark'}, out:'Возможно, он просто любит смотреть на людей. Возможно.' }
+    ]},
+  { id:'exchange', kicker:'СЛУЖБА ЗАЛА · 00:40', w:1, cond:()=>g.day>9,
+    title:'В туалете меняют валюту',
+    text:'У дальней кабинки образовалась своя маленькая биржа. Курс лучше банковского, очередь тише вашей.',
+    ch:[
+      { l:'Разогнать',             h:'Порядок',               fx:{sec:6,rep:2,money:-4000}, out:'Разогнали за вечер. Пара гостей ушла вместе с менялами — невелика потеря.' },
+      { l:'Взять процент',         h:'+30 000 · внимание',    fx:{money:30000,heat:15,rep:-3}, out:'Договорились о доле. Деньги приходят исправно, и это самое неприятное.' },
+      { l:'Сделать вид, что не видно', h:'Ничего не делать',  fx:{heat:7}, out:'Пока никто не жалуется. Пока.' }
+    ]},
+  { id:'weapon', kicker:'ВХОДНАЯ ГРУППА · 22:50', w:2, cond:()=>g.rep>40,
+    title:'У гостя на входе нашли оружие',
+    text:'Металлодетектор сработал на крупного постоянного клиента. Он спокоен и говорит, что всегда так ходит.',
+    ch:[
+      { l:'Не пускать',            h:'Правила для всех',      fx:{rep:5,sec:6,money:-14000}, out:'Он уехал недовольным, но в зале это заметили и оценили. Правила работают на всех.' },
+      { l:'Пустить, оставив ствол на входе', h:'Компромисс',  fx:{sec:2,serv:3}, out:'Оружие в сейфе на входе, гость за столом. Все довольны, кроме начальника охраны.' },
+      { l:'Пустить как есть',      h:'Он много тратит',       fx:{money:18000,sec:-8,risk:'gun'}, out:'Вечер прошёл спокойно. Начальник охраны молча записал это себе.' }
+    ]},
+  { id:'cheatcouple', kicker:'СЛУЖБА БЕЗОПАСНОСТИ · 01:45', w:2, cond:()=>g.rooms.poker>0,
+    title:'Пара работает в связке',
+    text:'Мужчина и женщина за одним столом делают вид, что незнакомы. Камеры говорят обратное: они приехали на одной машине.',
+    ch:[
+      { l:'Собрать доказательства', h:'Зависит от безопасности',
+        fx:{ stat:{ key:'sec', need:60,
+          hi:{ fx:{money:35000,sec:8,rep:4}, out:'Записи оказались безупречными. Выигрыш вернули, паре запретили вход во все клубы города.' },
+          lo:{ fx:{rep:-4,money:-20000}, out:'Записи получились нечёткими. Пара ушла с деньгами и обещанием подать в суд.' } } } },
+      { l:'Развести их по разным столам', h:'Тихо и просто',  fx:{sec:4,money:-6000}, out:'Схема развалилась сама. Через полчаса оба ушли, не доиграв.' }
+    ]},
+
+  /* ---------- люди ---------- */
+  { id:'romance', kicker:'РАЗДЕВАЛКА · 05:00', w:2, cond:()=>g.staff.length>4,
+    title:'Роман внутри смены',
+    text:'Крупье и охранник встречаются. Пока это милота, но они работают в одном зале и прикрывают друг друга.',
+    ch:[
+      { l:'Развести по разным сменам', h:'Правильно и скучно', fx:{morale:-8,sec:6}, out:'Оба поняли решение, но обиделись. График теперь ровный, атмосфера — нет.' },
+      { l:'Оставить как есть',     h:'Люди важнее регламента', fx:{morale:12,sec:-6}, out:'Смена работает с огоньком. Слепое пятно у третьего стола никто не отменял.' },
+      { l:'Поговорить и предупредить', h:'Взрослый разговор',  fx:{morale:4,sec:2}, out:'Договорились: на работе — работа. Держались почти месяц.' }
+    ]},
+  { id:'promote', kicker:'КАБИНЕТ · 13:00', w:2, cond:()=>g.staff.length>3,
+    title:'Лучший крупье просит повышения',
+    text:'Работает без единой жалобы, знает зал лучше вас. Хочет должность старшего смены и оклад побольше.',
+    ch:[
+      { l:'Повысить',              h:'Дороже, но справедливо', fx:{raise:true,serv:5}, out:'Она вышла из кабинета другим человеком. Смена это почувствовала в ту же ночь.' },
+      { l:'Пообещать через месяц', h:'Отложить',              fx:{morale:-6}, out:'Кивнула и вернулась в зал. Такие вещи запоминают надолго.' },
+      { l:'Отказать честно',       h:'Без иллюзий',           fx:{morale:-10,money:0}, out:'Вы объяснили, что бюджета нет. Она поблагодарила за честность и начала смотреть вакансии.', next:{id:'poach', in:4} }
+    ]},
+  { id:'drunk', kicker:'БАР · 02:20', w:2, cond:()=>g.rooms.bar>0,
+    title:'Бармен пьёт на смене',
+    text:'Третий стакан за ночь, и это заметил не только начальник охраны, но и пара гостей у стойки.',
+    ch:[
+      { l:'Отстранить на неделю',  h:'Строго',                fx:{serv:-4,morale:-4,sec:4}, out:'Вышел через неделю трезвым и злым. Больше не повторялось.' },
+      { l:'Уволить',               h:'Минус человек',         fx:{lose:true,serv:-6}, out:'Расстались в тот же вечер. Бар работал через раз, пока не нашли замену.' },
+      { l:'Поговорить и помочь',   h:'Долго, но по-человечески', fx:{morale:10,serv:2,money:-9000}, out:'Оплатили ему специалиста. Через месяц он стал лучшим барменом, который у вас был.' }
+    ]},
+  { id:'dealerpro', kicker:'СОБЕСЕДОВАНИЕ · 15:00', w:2, cond:()=>g.rep>45,
+    title:'К вам просится легенда',
+    text:'Крупье с двадцатью годами за столами больших залов. Ушёл оттуда со скандалом, деталей не рассказывает.',
+    ch:[
+      { l:'Взять без вопросов',    h:'Мастер в команде',      fx:{ join:{role:'dealer', skill:5, trait:'vet'}, also:{serv:6,heat:5} }, out:'{имя} встал за стол в тот же вечер, и зал сразу стал выглядеть дороже.' },
+      { l:'Взять, но проверить прошлое', h:'−12 000 · осторожно', fx:{ join:{role:'dealer', skill:4, trait:'hon'}, also:{money:-12000,sec:5} }, out:'Проверка вышла чистой. {имя} оценил, что вы не поверили на слово.' },
+      { l:'Отказать',              h:'Слишком туманно',       fx:{sec:3}, out:'Он не спорил. Через неделю вы увидели его за столом у конкурентов.' }
+    ]},
+  { id:'sick', kicker:'УТРО · 10:00', w:2, cond:()=>g.staff.length>4,
+    title:'Полсмены слегло с гриппом',
+    text:'Четыре звонка за час. К вечеру в зал выйдут те, кто держится на ногах.',
+    ch:[
+      { l:'Вызвать подмену за двойную оплату', h:'Дорого, но зал работает', fx:{payroll:-0.6,morale:4}, out:'Ночь отработали ровно. Те, кто вышел, запомнили, что их не бросили.' },
+      { l:'Работать неполным составом', h:'Экономно и тяжело', fx:{serv:-10,morale:-8}, out:'Два стола простояли всю ночь. Гости ушли раньше обычного.' },
+      { l:'Закрыться на ночь',     h:'Пропустить вечер',      fx:{closeNight:true,morale:8}, out:'Написали на двери «сегодня закрыто». Смена выспалась впервые за месяц.' }
+    ]},
+  { id:'union', kicker:'КОМНАТА ОТДЫХА · 16:30', w:1, cond:()=>g.staff.length>6 && g.morale<60,
+    title:'Смена хочет профсоюз',
+    text:'Инициативная группа принесла список: фиксированные перерывы, оплата ночных, понятная система премий.',
+    ch:[
+      { l:'Согласиться на условия', h:'Дороже, но прочно',    fx:{payroll:-0.4,morale:20,serv:4}, out:'Подписали за вечер. Текучка в заведении прекратилась почти полностью.' },
+      { l:'Обсудить половину пунктов', h:'Компромисс',        fx:{payroll:-0.2,morale:10}, out:'Сошлись на перерывах и премиях. Ночные оставили как есть — пока.' },
+      { l:'Запретить',             h:'Жёстко',                fx:{morale:-18,sec:4}, out:'Инициативную группу вызвали по одному. Список больше не поднимали, и разговаривать с вами тоже перестали.' }
+    ]},
+  { id:'burnout', kicker:'КАБИНЕТ · 04:30', w:1, cond:()=>g.nights>12,
+    title:'Управляющий выгорел',
+    text:'Он третью неделю ночует в подсобке и путает отчёты. Говорит, что всё нормально, но это не так.',
+    ch:[
+      { l:'Отправить в отпуск',    h:'−20 000 · вернётся живым', fx:{money:-20000,serv:-5,morale:8}, out:'Две недели зал держался на вас. Вернулся он другим человеком — и зал это почувствовал.' },
+      { l:'Нанять помощника',      h:'Постоянные расходы',    fx:{ join:{role:'dealer', skill:3}, also:{morale:6,serv:3} }, out:'{имя} взял на себя половину смен. Управляющий впервые за месяц уехал домой до рассвета.' },
+      { l:'Ничего не менять',      h:'Он справится',          fx:{morale:-12,serv:-6,risk:'burn'}, out:'Он сказал спасибо и пошёл считать кассу. В четвёртый раз за ночь.' }
+    ]},
+  { id:'birthday', kicker:'РАЗДЕВАЛКА · 18:00', w:1, cond:()=>g.staff.length>3,
+    title:'У смены день рождения',
+    text:'Сегодня отмечают сразу двое. Кто-то принёс торт, кто-то намекает, что неплохо бы закончить пораньше.',
+    ch:[
+      { l:'Накрыть стол за счёт зала', h:'−15 000 · настрой',  fx:{money:-15000,morale:16,serv:3}, out:'Полчаса шума в подсобке — и вся смена вышла в зал улыбаясь. Гости это видят.' },
+      { l:'Поздравить и отпустить пораньше', h:'Минус часть ночи', fx:{money:-18000,morale:12}, out:'Закрылись на час раньше. Никто не жаловался, кроме кассы.' },
+      { l:'Работаем как обычно',   h:'Бесплатно',             fx:{morale:-6}, out:'Торт съели в подсобке за четыре минуты. Настроение осталось там же.' }
+    ]},
+  { id:'thief2', kicker:'СЛУЖБА БЕЗОПАСНОСТИ · 06:00', w:2, cond:()=>g.staff.length>4,
+    title:'Своего взяли с поличным',
+    text:'Кассир выносил по мелочи почти месяц. Сумма набралась серьёзная, а у него дома двое детей.',
+    ch:[
+      { l:'Уволить и заявить',     h:'По закону',             fx:{lose:true,sec:10,heat:5,morale:-8}, out:'Заявление приняли. Смена молчала два дня — все понимали и его, и вас.' },
+      { l:'Уволить тихо',          h:'Без последствий',       fx:{lose:true,sec:6,morale:-2}, out:'Он ушёл в тот же час, вернув половину. Историю замяли.' },
+      { l:'Дать вернуть долг работой', h:'Рискованно и по-людски', fx:{morale:14,sec:-4,risk:'thief'}, out:'Он расплакался в кабинете и пообещал. Смена смотрела на вас с уважением и лёгким ужасом.' }
+    ]},
+
+  /* ---------- гости ---------- */
+  { id:'star', kicker:'ХОСТЕС · 23:30', w:2, cond:()=>g.rep>50,
+    title:'В зале знаменитость',
+    text:'Приехал человек, чьё лицо знает весь город. Просит стол в углу и никаких телефонов вокруг.',
+    ch:[
+      { l:'Закрыть зону от всех',  h:'−20 000 · он вернётся', fx:{money:-20000,rep:6,serv:4}, out:'Ему никто не мешал весь вечер. Уезжая, он спросил, работаете ли вы по средам.', next:{id:'starback', in:4} },
+      { l:'Разрешить съёмку',      h:'Реклама ценой доверия', fx:{hype:34,rep:-5}, out:'К полуночи ролики были везде. Он уехал через двадцать минут и больше не приезжал.' },
+      { l:'Обслужить как обычного гостя', h:'Ровно ко всем',  fx:{rep:3,serv:2}, out:'Он оценил, что вокруг него не бегали. Оставил хорошие чаевые.', next:{id:'starback', in:6} }
+    ]},
+  { id:'starback', only:true, kicker:'ХОСТЕС · 22:10',
+    title:'Знаменитость вернулась не одна',
+    text:'На этот раз с ним восемь человек, и все хотят остаться до утра.',
+    ch:[
+      { l:'Отдать им лучший зал',  h:'Крупный вечер',         fx:{money:75000,hype:22,serv:-3}, out:'Компания гуляла до рассвета. Половина города узнала, где именно.' },
+      { l:'Посадить в общий зал',  h:'Все равны',             fx:{money:30000,rep:5,hype:8}, out:'Они сидели среди всех, и зал в ту ночь был самым живым за месяц.' }
+    ]},
+  { id:'addict', kicker:'ОСНОВНОЙ ЗАЛ · 03:00', w:2, cond:()=>g.day>6,
+    title:'Он приходит каждую ночь',
+    text:'Тихий человек в одной и той же куртке. Проигрывает больше, чем может, и вчера просил в долг у крупье.',
+    ch:[
+      { l:'Закрыть ему вход',      h:'Потеря выручки',        fx:{money:-25000,rep:9,morale:8}, out:'Разговор был тяжёлым. Он ушёл, не поднимая глаз, а смена впервые посмотрела на вас иначе.', next:{id:'addict2', in:5} },
+      { l:'Ограничить лимит',      h:'Половинчато',           fx:{money:-9000,rep:4}, out:'Лимит поставили, но он приходит по-прежнему. Просто теперь дольше.', next:{id:'addict2', in:6} },
+      { l:'Ничего не делать',      h:'Он взрослый человек',   fx:{money:22000,rep:-8,morale:-10,heat:6}, out:'Он проиграл ещё две ночи подряд. Крупье третьего стола отказался его обслуживать.', next:{id:'addict2', in:4} }
+    ]},
+  { id:'addict2', only:true, kicker:'УТРО · 09:20',
+    title:'О нём написали',
+    text:'В городском паблике пост от его сестры. Вас упоминают по названию.',
+    ch:[
+      { l:'Ответить честно',       h:'Как есть',
+        fx:{ stat:{ key:'rep', need:55,
+          hi:{ fx:{rep:10,hype:14}, out:'Вы написали, что закрыли ему вход ещё месяц назад. Комментарии развернулись в вашу сторону.' },
+          lo:{ fx:{rep:-10,heat:10}, out:'Ответ вышел неубедительным. Пост разошёлся по всему городу, и в комментариях вспомнили ещё троих.' } } } },
+      { l:'Молчать',               h:'Переждать',             fx:{rep:-5,hype:-8}, out:'Через неделю забыли. Не все.' },
+      { l:'Ввести правила лимитов для всех', h:'−30 000 · навсегда', fx:{money:-30000,rep:14,serv:4,heat:-8}, out:'Вы объявили лимиты и повесили их у входа. Часть гостей ушла к конкурентам, часть — наоборот, пришла.' }
+    ]},
+  { id:'blogger', kicker:'ОХРАНА · 00:15', w:2, cond:()=>g.rep>35,
+    title:'Блогер снимает скрытой камерой',
+    text:'Парень с рюкзаком обходит залы и комментирует вполголоса. У него уже сорок минут материала.',
+    ch:[
+      { l:'Вывести и удалить запись', h:'Жёстко',             fx:{rep:-6,hype:12,sec:4}, out:'Он снял и это тоже, на телефон в кармане. Ролик «меня выгнали» собрал больше, чем собрал бы обзор.' },
+      { l:'Предложить снять официально', h:'Зависит от сервиса',
+        fx:{ stat:{ key:'srv', need:55,
+          hi:{ fx:{rep:8,hype:30}, out:'Вы дали ему доступ и не мешали. Обзор вышел восторженным, и неделю у входа стояла очередь.' },
+          lo:{ fx:{rep:-7,hype:16}, out:'Он снял очередь в гардероб, уставшего крупье и грязный ковролин. Честно — и очень больно.' } } } },
+      { l:'Не мешать',             h:'Пусть снимает',         fx:{hype:10,rep:-2}, out:'Ролик вышел скучным и честным. Пара тысяч просмотров, ноль последствий.' }
+    ]},
+  { id:'wedding', kicker:'ОТДЕЛ ПРОДАЖ · 12:00', w:2, cond:()=>g.rooms.show>0,
+    title:'Хотят снять зал под свадьбу',
+    text:'Платят вперёд и много, но просят закрыть основной зал на весь вечер.',
+    ch:[
+      { l:'Согласиться',           h:'+90 000 · зал закрыт',  fx:{money:90000,rep:4,hype:8,serv:-2}, out:'Свадьба прошла шумно и без единой жалобы. Половина гостей вернулась уже как игроки.' },
+      { l:'Предложить только сцену', h:'Компромисс',          fx:{money:40000,rep:2}, out:'Зал работал, свадьба гремела на сцене. Все остались при своём.' },
+      { l:'Отказать',              h:'Мы не банкетный зал',   fx:{rep:-2,serv:2}, out:'Вежливо отказали. Через месяц они справляли годовщину у конкурентов.' }
+    ]},
+  { id:'bigwin', kicker:'ЗАЛ АВТОМАТОВ · 01:10', w:2, cond:()=>g.rooms.slots>0,
+    title:'Сорвали джекпот',
+    text:'Женщина выиграла сумму, которой у неё в кошельке никогда не было. Зал аплодирует, автомат мигает.',
+    ch:[
+      { l:'Выплатить и снять на видео', h:'Дорого, но это реклама', fx:{money:-60000,rep:8,hype:32}, out:'Ролик разошёлся по городу за сутки. Автоматы не пустовали месяц.' },
+      { l:'Выплатить тихо',        h:'Без шума',              fx:{money:-60000,rep:3}, out:'Она ушла с деньгами и без камер. Расскажет сама — и ей поверят больше.' },
+      { l:'Найти повод не платить', h:'Опасно',               fx:{money:-8000,rep:-16,heat:14,morale:-8}, out:'Формально вы правы. Фактически об этом теперь знает весь город.' }
+    ]},
+  { id:'regular', kicker:'ХОСТЕС · 19:00', w:1, cond:()=>g.nights>10,
+    title:'Умер постоянный гость',
+    text:'Он приходил по четвергам семь лет подряд. Друзья просят разрешить помянуть его за его же столом.',
+    ch:[
+      { l:'Разрешить и накрыть стол', h:'−12 000 · по-человечески', fx:{money:-12000,rep:12,morale:10}, out:'Его стол в тот вечер не работал ни на кого. Об этом в городе говорили дольше, чем о любом турнире.' },
+      { l:'Разрешить без лишнего', h:'Тихо',                  fx:{rep:5,morale:4}, out:'Посидели час, ушли молча. Крупье поставила на его место пустой стул.' },
+      { l:'Отказать — это заведение', h:'Бизнес есть бизнес', fx:{rep:-9,morale:-10}, out:'Они ушли и увели за собой ещё четверых постоянных.' }
+    ]},
+  { id:'child', kicker:'ВХОДНАЯ ГРУППА · 21:00', w:1,
+    title:'Гость пришёл с ребёнком',
+    text:'Оставил его в гардеробе и попросил «полчасика». Прошло уже два.',
+    ch:[
+      { l:'Вывести гостя из зала', h:'Немедленно',            fx:{rep:6,morale:6,money:-6000}, out:'Он кричал в коридоре, что вы ему должны. Смена смотрела на вас с одобрением.' },
+      { l:'Вызвать службу опеки',  h:'По правилам',           fx:{rep:4,heat:9}, out:'Приехали через час. Заведение упомянули в отчёте — не как нарушителя, но упомянули.' },
+      { l:'Не вмешиваться',        h:'Не наше дело',          fx:{rep:-12,morale:-12,heat:8}, out:'Гардеробщица весь вечер подкармливала ребёнка конфетами. Она же и уволилась через неделю.' }
+    ]},
+
+  /* ---------- власти ---------- */
+  { id:'license', kicker:'ГОРОДСКАЯ КОМИССИЯ · 10:00', w:2, cond:()=>g.nights>14,
+    title:'Пора продлевать лицензию',
+    text:'Пакет документов, пошлина и три подписи. Всё законно, но сроки горят.',
+    ch:[
+      { l:'Оформить по правилам',  h:'−55 000 · чисто',       fx:{money:-55000,heat:-14,rep:3}, out:'Полторы недели беготни — и печать на месте. Спать стало заметно спокойнее.' },
+      { l:'Ускорить за отдельную плату', h:'−85 000 · быстро', fx:{money:-85000,heat:6}, out:'Всё сделали за два дня. Кто-то теперь знает про вас чуть больше нужного.' },
+      { l:'Потянуть время',        h:'Бесплатно и опасно',    fx:{heat:22}, out:'Работаете на честном слове. Каждая проверка теперь может стать последней.' }
+    ]},
+  { id:'tax', kicker:'НАЛОГОВАЯ · 11:30', w:2, cond:()=>g.day>12,
+    title:'Запрос документов за год',
+    text:'Письмо с описью на четыре страницы. Срок — десять дней.',
+    ch:[
+      { l:'Собрать всё честно',    h:'Зависит от аудита',
+        fx:{ stat:{ key:'heat', need:50,
+          hi:{ fx:{money:-40000,heat:-20}, out:'Нашлись расхождения. Доплатили, закрыли, выдохнули.' },
+          lo:{ fx:{heat:-16,rep:3}, out:'Документы приняли без замечаний. Такое случается реже, чем хотелось бы.' } } } },
+      { l:'Нанять аудитора',       h:'−35 000 · надёжно',     fx:{money:-35000,heat:-24}, out:'Специалист собрал пакет за неделю. Вопросов не возникло вообще.' },
+      { l:'Отправить что есть',    h:'Как получится',         fx:{heat:12,money:-10000}, out:'Часть бумаг не сошлась. Вас попросили зайти ещё раз — с объяснениями.' }
+    ]},
+  { id:'firecheck', kicker:'ПОЖАРНАЯ ИНСПЕКЦИЯ · 14:00', w:2, cond:()=>g.day>8,
+    title:'Плановая пожарная проверка',
+    text:'Инспектор ходит с планом эвакуации и очень внимательно смотрит на второй выход.',
+    ch:[
+      { l:'Устранить всё на месте', h:'−30 000 · правильно',  fx:{money:-30000,heat:-12,sec:6}, out:'Купили, повесили, подписали. Заодно и правда стало безопаснее.' },
+      { l:'Договориться',          h:'−18 000 · быстро',      fx:{money:-18000,heat:8}, out:'Акт подписали без замечаний. Второй выход как был заставлен ящиками, так и остался.' },
+      { l:'Оспорить замечания',    h:'Долго и нервно',        fx:{heat:6,morale:-4}, out:'Переписка растянулась на месяц. Часть замечаний сняли, часть — нет.' }
+    ]},
+  { id:'deputy', kicker:'ПРИЁМНАЯ · 17:00', w:1, cond:()=>g.rep>55 && g.day>14,
+    title:'Депутат хочет дружить',
+    text:'Помощник намекает на «поддержку района» и на то, как хорошо это скажется на вашей лицензии.',
+    ch:[
+      { l:'Поддержать район',      h:'−70 000 · связи',       fx:{money:-70000,heat:-25,rep:5}, out:'Детская площадка во дворе теперь ваша. Проверяющие об этом откуда-то знают.' },
+      { l:'Отказать вежливо',      h:'Независимость',         fx:{heat:12,morale:4}, out:'Помощник улыбнулся и попрощался. Через месяц к вам пришли сразу из двух ведомств.' },
+      { l:'Предложить рабочие места вместо денег', h:'Умно',  fx:{payroll:-0.3,heat:-12,rep:6}, out:'Взяли троих по его рекомендации. Двое оказались толковыми.' }
+    ]},
+  { id:'raid', kicker:'02:00', w:1, cond:()=>g.heat>50,
+    title:'Ночной рейд',
+    text:'Восемь человек в форме входят одновременно через оба входа. Музыку выключили, свет включили весь.',
+    ch:[
+      { l:'Полное содействие',     h:'Зависит от внимания властей',
+        fx:{ stat:{ key:'heat', need:75,
+          hi:{ fx:{money:-90000,heat:-35,rep:-8}, out:'Изъяли документы и часть кассы. Заведение работает, но осадок останется надолго.' },
+          lo:{ fx:{money:-25000,heat:-30,rep:2}, out:'Проверили, составили акт, уехали. Гости даже не все поняли, что произошло.' } } } },
+      { l:'Требовать постановление', h:'По закону',           fx:{heat:-10,rep:6,money:-15000}, out:'Постановление нашлось не сразу. Вы выиграли час и немного уважения в зале.' }
+    ]},
+
+  /* ---------- город и конкуренты ---------- */
+  { id:'grand', kicker:'ГОРОДСКИЕ НОВОСТИ · 09:00', w:2, cond:()=>g.nights>8,
+    title:'«Гранд» открывает зал напротив',
+    text:'Через дорогу вешают вывеску вдвое больше вашей. Открытие через неделю.',
+    ch:[
+      { l:'Вложиться в рекламу',   h:'−60 000 · встретить во всеоружии', fx:{money:-60000,hype:40}, out:'К их открытию у вас была очередь. Половина зевак зашла к вам просто потому, что ближе.' },
+      { l:'Улучшить сервис',       h:'−45 000 · вдолгую',     fx:{money:-45000,serv:12,rep:5}, out:'Пока они шумели, вы переучили смену. Через месяц разница стала очевидной.' },
+      { l:'Ничего не делать',      h:'Пусть попробуют',       fx:{rep:-4,hype:-10}, out:'Первые две недели зал заметно опустел. Часть постоянных пошла «просто посмотреть».', next:{id:'grandback', in:3} }
+    ]},
+  { id:'grandback', only:true, kicker:'КАДРОВЫЙ ВОПРОС · 12:00',
+    title:'«Гранд» переманивает вашу смену',
+    text:'Они предлагают вашим людям полтора оклада и новый зал без ремонта. Двое уже ходили на собеседование.',
+    ch:[
+      { l:'Поднять оклады всем',   h:'Дорого и надёжно',      fx:{payroll:-1,morale:24}, out:'Никто не ушёл. Через месяц к вам начали проситься уже их люди.' },
+      { l:'Поговорить с каждым лично', h:'Зависит от настроя',
+        fx:{ stat:{ key:'mor', need:55,
+          hi:{ fx:{morale:10,serv:4}, out:'Разговоры затянулись до утра, но остались все. Люди работают не только за деньги.' },
+          lo:{ fx:{lose:true,morale:-8}, out:'Двое всё-таки ушли. Один сказал, что дело даже не в деньгах.' } } } },
+      { l:'Отпустить недовольных', h:'Пусть идут',            fx:{lose:true,morale:-12,money:8000}, out:'Ушли трое. ФОТ стал меньше, зал — тоже.' }
+    ]},
+  { id:'pricewar', kicker:'АНАЛИТИКА · 11:00', w:2, cond:()=>g.nights>10,
+    title:'Конкурент демпингует',
+    text:'Напротив раздают бесплатные фишки на вход. Ваш поток за неделю просел заметно.',
+    ch:[
+      { l:'Ответить тем же',       h:'−50 000 · война',       fx:{money:-50000,hype:26,rep:-2}, out:'Неделю оба зала работали в ноль. Первым не выдержал он.' },
+      { l:'Сделать ставку на сервис', h:'−25 000 · достойно', fx:{money:-25000,serv:10,rep:6}, out:'Вы не стали раздавать фишки — вы стали лучше. Постоянные вернулись сами.' },
+      { l:'Переждать',             h:'Ничего не тратить',     fx:{rep:-3,hype:-12}, out:'Две недели было пусто. Потом у них закончились фишки.' }
+    ]},
+  { id:'rumor', kicker:'ГОРОДСКИЕ ПАБЛИКИ · 20:00', w:2, cond:()=>g.rooms.slots>0,
+    title:'Слух, что у вас нечестные автоматы',
+    text:'Пост на две тысячи просмотров: «там не выигрывают». Доказательств нет, но читают все.',
+    ch:[
+      { l:'Пригласить независимую проверку', h:'−35 000 · открыто', fx:{money:-35000,rep:14,hype:10,heat:-6}, out:'Опубликовали заключение целиком. Слух умер за три дня, а доверие выросло надолго.' },
+      { l:'Ответить в комментариях', h:'Бесплатно',           fx:{rep:-4,hype:6}, out:'Спор растянулся на сто комментариев. Победителей не было.' },
+      { l:'Игнорировать',          h:'Само рассосётся',       fx:{rep:-8,hype:-6}, out:'Не рассосалось. Теперь это первое, что находят по названию заведения.' }
+    ]},
+  { id:'tournament', kicker:'ПРЕДЛОЖЕНИЕ · 13:30', w:2, cond:()=>g.rooms.poker>0,
+    title:'Городской турнир ищет площадку',
+    text:'Три дня, восемьдесят участников, зрители и пресса. Взнос за проведение — серьёзный.',
+    ch:[
+      { l:'Взяться',               h:'−80 000 · большой куш',
+        fx:{ coin:{ p:0.68,
+          win:{ fx:{money:210000,rep:14,hype:38}, out:'Три дня зал был забит. Финал снимали на три камеры, и ваше название звучало в каждом репортаже.' },
+          lose:{ fx:{money:-80000,rep:-4,serv:-5}, out:'Организаторы недосчитались половины участников. Вы оплатили всё, получив только усталую смену.' } } } },
+      { l:'Провести свой маленький турнир', h:'−25 000 · скромно', fx:{money:-25000,rep:6,hype:14}, out:'Двадцать столов, свои постоянные, тихий финал под утро. Вышло душевно.' },
+      { l:'Отказаться',            h:'Не наш масштаб',        fx:{}, out:'Турнир забрали конкуренты. Репортажи вы смотрели по телефону.' }
+    ]},
+  { id:'partner', kicker:'ДЕЛОВОЙ ЗАВТРАК · 10:30', w:1, cond:()=>g.totalEarned>400000,
+    title:'Предлагают партнёрство',
+    text:'Инвестор готов вложиться в расширение в обмен на долю и право голоса.',
+    ch:[
+      { l:'Взять деньги',          h:'+300 000 · но не один', fx:{money:300000,rep:3,morale:-6}, out:'Деньги пришли на следующий день. Вместе с ними — еженедельные созвоны и чужое мнение о вашем зале.' },
+      { l:'Взять меньше, сохранив контроль', h:'+120 000',    fx:{money:120000}, out:'Сошлись на небольшой доле без права голоса. Все довольны умеренно.' },
+      { l:'Отказаться',            h:'Своё есть своё',        fx:{morale:6,rep:2}, out:'Он не обиделся. Сказал, что такие ответы слышит редко.' }
+    ]},
+  { id:'franchise', kicker:'ПИСЬМО · 15:40', w:1, cond:()=>g.level>=3,
+    title:'Просят продать вашу вывеску',
+    text:'Из соседнего города пишут, что хотят открыть заведение под вашим именем.',
+    ch:[
+      { l:'Продать франшизу',      h:'+150 000 · риск для имени', fx:{money:150000,rep:-5,hype:12}, out:'Деньги хорошие. Через месяц вы прочитали отзыв о «вашем» заведении, в котором ни разу не были.' },
+      { l:'Продать с жёстким контролем', h:'+90 000 · дольше', fx:{money:90000,serv:-3,rep:2}, out:'Договор на сорок страниц и ваш человек на месте. Имя пока цело.' },
+      { l:'Отказать',              h:'Имя не продаётся',      fx:{rep:6}, out:'Ответили одной строкой. В городе об этом почему-то узнали и оценили.' }
+    ]},
+
+  /* ---------- хозяйство ---------- */
+  { id:'leak', kicker:'ТЕХСЛУЖБА · 05:30', w:2, cond:()=>g.day>4,
+    title:'Прорвало трубу над залом',
+    text:'Вода идёт по потолку прямо над столами. Через час откроется смена.',
+    ch:[
+      { l:'Аварийный ремонт немедленно', h:'−35 000 · зал спасён', fx:{money:-35000,serv:2}, out:'Успели за сорок минут. Гости увидели только чуть влажный ковролин.' },
+      { l:'Подставить вёдра и работать', h:'Дёшево и стыдно', fx:{money:-5000,rep:-7,serv:-8}, out:'Три ведра в главном зале. Фотографии разошлись по чатам к полуночи.' },
+      { l:'Закрыть зал на ночь',   h:'Пропустить вечер',      fx:{closeNight:true,serv:3}, out:'Потеряли ночь, зато утром зал был как новый.' }
+    ]},
+  { id:'ac', kicker:'ТЕХСЛУЖБА · 20:00', w:2, cond:()=>g.rooms.slots>0||g.rooms.bar>0,
+    title:'Сломался кондиционер',
+    text:'В зале двадцать девять градусов. Автоматы греются, гости расстёгивают воротники.',
+    ch:[
+      { l:'Купить новый сегодня',  h:'−45 000 · сразу',       fx:{money:-45000,serv:6}, out:'Поставили к открытию. Разница почувствовалась в первый же час.' },
+      { l:'Раздать напитки бесплатно', h:'−15 000 · спасти вечер', fx:{money:-15000,rep:4,serv:2}, out:'Холодная вода за счёт зала. Никто не ушёл раньше времени.' },
+      { l:'Потерпеть',             h:'Бесплатно',             fx:{serv:-8,rep:-4}, out:'К полуночи зал опустел наполовину. Автоматы выключались сами.' }
+    ]},
+  { id:'supply', kicker:'ЗАКУПКИ · 12:15', w:2, cond:()=>g.rooms.bar>0,
+    title:'Поставщик поднял цены',
+    text:'На треть, без предупреждения. Говорит, что у всех так.',
+    ch:[
+      { l:'Согласиться',           h:'Дороже содержание',     fx:{money:-20000,serv:2}, out:'Подписали новый прайс. Бар работает, маржа похудела.' },
+      { l:'Найти другого',         h:'Зависит от настроя команды',
+        fx:{ stat:{ key:'mor', need:50,
+          hi:{ fx:{money:-8000,serv:3}, out:'Закупщик за три дня нашёл вариант дешевле прежнего. Иногда команда окупает себя целиком.' },
+          lo:{ fx:{money:-25000,serv:-5}, out:'Искали неделю, нашли хуже и дороже. Половину позиций пришлось убрать из меню.' } } } },
+      { l:'Урезать ассортимент',   h:'Экономно',              fx:{serv:-6,money:5000}, out:'Оставили восемь позиций вместо тридцати. Гости заметили в первый же вечер.' }
+    ]},
+  { id:'neighbors', kicker:'ЖАЛОБА · 08:00', w:2, cond:()=>g.rooms.show>0,
+    title:'Жалобы соседей на шум',
+    text:'Коллективное письмо от дома напротив. Копия отправлена в администрацию.',
+    ch:[
+      { l:'Сделать шумоизоляцию',  h:'−50 000 · навсегда',    fx:{money:-50000,heat:-14,rep:4}, out:'Три дня работ — и жалобы прекратились. Заодно в зале стало приятнее звучать.' },
+      { l:'Договориться с жильцами', h:'−20 000 · по-соседски', fx:{money:-20000,heat:-8,rep:6}, out:'Оплатили им новые окна. Письма прекратились, а пара соседей стала заходить в бар.' },
+      { l:'Игнорировать',          h:'Пусть пишут',           fx:{heat:16}, out:'Письмо ушло дальше по инстанциям. Теперь оно в чьей-то папке.' }
+    ]},
+  { id:'art', kicker:'ПРЕДЛОЖЕНИЕ · 16:00', w:1, cond:()=>g.money>200000,
+    title:'Предлагают картину в главный зал',
+    text:'Большое полотно, известное имя, туманное происхождение. Просят половину того, что оно стоит.',
+    ch:[
+      { l:'Купить',                h:'−90 000 · статус',      fx:{money:-90000,rep:10,serv:6,heat:5}, out:'Зал стал выглядеть на два уровня дороже. Гости фотографируются рядом чаще, чем за столами.' },
+      { l:'Взять в аренду',        h:'−20 000 · осторожно',   fx:{money:-20000,rep:5,serv:3}, out:'Повесили на месяц. Если понравится — купите потом.' },
+      { l:'Отказаться',            h:'Слишком туманно',       fx:{heat:-3}, out:'Через две недели вы увидели эту картину в новостях. В другом контексте.' }
+    ]},
+  { id:'cat', kicker:'УТРО · 07:30', w:1,
+    title:'В зале завёлся кот',
+    text:'Рыжий, наглый, спит на сукне третьего стола. Смена уже дала ему имя и завела отдельную миску.',
+    ch:[
+      { l:'Оставить',              h:'Талисман',              fx:{morale:12,rep:4,serv:-2}, out:'Кота назвали Джекпот. Гости приходят его гладить, а он приходит спать на деньги.' },
+      { l:'Пристроить в добрые руки', h:'Порядок',            fx:{morale:-6,serv:3}, out:'Забрала гардеробщица. Смена до сих пор спрашивает, как он там.' },
+      { l:'Выгнать',               h:'Это заведение',         fx:{morale:-14,rep:-3}, out:'Кота вынесли за дверь. Он вернулся через два дня, и его снова впустили — без вашего ведома.' }
+    ]},
+
+  /* ---------- продолжения ---------- */
+  { id:'inv2', only:true, kicker:'ВНУТРЕННЕЕ РАССЛЕДОВАНИЕ · 06:30',
+    title:'Расследование вышло на своего',
+    text:'Ниточка от того шулера привела к сотруднику зала. Доказательств хватает.',
+    ch:[
+      { l:'Уволить и вернуть деньги', h:'По закону',          fx:{money:30000,sec:10,morale:-8,lose:true}, out:'Он вернул почти всё и ушёл без скандала. Смена неделю разговаривала вполголоса.' },
+      { l:'Дать шанс исправиться', h:'Рискованно',            fx:{morale:12,sec:-5,risk:'thief'}, out:'Он остался и работает как проклятый. Начальник охраны с вами не разговаривает.' },
+      { l:'Замять полностью',      h:'Тихо',                  fx:{sec:-4,heat:-4,morale:2}, out:'Дело закрыли, никто ничего не узнал. Кроме тех троих, кто и так знал.' }
+    ]}
+];
+
+// «Наблюдать» в первом событии теперь открывает полноценное расследование
+EVENTS.find(e=>e.id==='cheat').ch[0].next = { id:'inv2', in:2 };
+
+/* ============================ применение эффектов ============================ */
+function applyFx(fx, memo) {
+  const m = memo || [];
+  if (fx.money)   { g.money += fx.money;              m.push(['Баланс', sgn(fx.money), fx.money>0?GREEN:RED]); }
+  if (fx.rep)     { g.rep = clamp(g.rep+fx.rep);      m.push(['Репутация', sgn(fx.rep), fx.rep>0?GREEN:RED]); }
+  if (fx.sec)     { g.secBonus += fx.sec;             m.push(['Безопасность', sgn(fx.sec), fx.sec>0?GREEN:RED]); }
+  if (fx.serv)    { g.servBonus += fx.serv;           m.push(['Сервис', sgn(fx.serv), fx.serv>0?GREEN:RED]); }
+  if (fx.morale)  { g.morale = clamp(g.morale+fx.morale); m.push(['Настрой команды', sgn(fx.morale), fx.morale>0?GREEN:RED]); }
+  if (fx.heat)    { g.heat = clamp(g.heat+fx.heat);   m.push(['Внимание властей', sgn(fx.heat), fx.heat>0?RED:GREEN]); }
+  if (fx.hype)    { g.hype = clamp(g.hype+fx.hype);   m.push(['Ажиотаж', sgn(fx.hype), fx.hype>0?GREEN:RED]); }
+  if (fx.payroll) { const c = Math.round(payroll()*Math.abs(fx.payroll)); g.money -= c; m.push(['Выплаты', '−'+fmt(c), RED]); }
+  return m;
+}
+
+const STAT = {
+  sec:  { n:'безопасность',  v:()=>security() },
+  srv:  { n:'сервис',        v:()=>service() },
+  rep:  { n:'репутация',     v:()=>g.rep },
+  mor:  { n:'настрой',       v:()=>g.morale },
+  heat: { n:'внимание',      v:()=>g.heat },
+  staff:{ n:'штат',          v:()=>g.staff.length }
+};
+
+function resolveChoice(ev, ch) {
+  const fx = Object.assign({}, ch.fx);
+  let out = ch.out, deltas = [];
+
+  if (fx.coin) {                                     // явный бросок с двумя ветками
+    const b = chance(fx.coin.p) ? fx.coin.win : fx.coin.lose;
+    deltas = applyFx(b.fx); out = b.out;
+    if (b.next) schedule(b.next.id, b.next.in);
+  } else if (fx.stat) {                              // исход зависит от показателя
+    const s = fx.stat, b = STAT[s.key].v() >= s.need ? s.hi : s.lo;
+    deltas = applyFx(b.fx); out = b.out;
+    if (b.next) schedule(b.next.id, b.next.in);
+  } else if (fx.join) {                              // в команду приходит человек
+    const p = mkPerson(fx.join.role, fx.join.skill);
+    p.id = g.nid++; if (fx.join.trait) p.trait = fx.join.trait;
+    g.staff.push(p);
+    deltas = applyFx(fx.also || {});
+    deltas.unshift([p.name + ' · ' + ROLES[p.role].name, 'в команде', GREEN]);
+    out = (ch.out || '').replace('{имя}', p.name);
+  } else if (fx.gamble) {                                 // VIP-гость: рулетка на крупную сумму
+    const win = chance(0.42 + security()/400);
+    const amt = Math.round(rnd(70000,150000));
+    if (win) { deltas = applyFx({ money: amt, rep: 6, heat: 5 });
+      out = 'Он играл до рассвета и ушёл ни с чем, пожав вам руку. Такие вечера окупают месяц.'; }
+    else { deltas = applyFx({ money: -Math.round(amt*0.9), rep: 3, hype: 10 });
+      out = 'Он забрал кассу основного зала и оставил чаевые. Зал будет обсуждать это неделю.'; }
+  } else if (fx.pressHonest) {
+    const s = service();
+    if (s >= 60) { deltas = applyFx({ rep: 12, hype: 25 });
+      out = 'Материал вышел тёплым: свет, люди, детали. К вам поехали те, кто раньше не доезжал.'; }
+    else { deltas = applyFx({ rep: -9, hype: 6 });
+      out = 'Заголовок получился про очереди и уставших крупье. Читали все.'; }
+  } else if (fx.debtGamble) {
+    if (chance(0.5)) { deltas = applyFx({ money: 60000, rep: 3 });
+      out = 'Он вернулся на пятый день и положил конверт на стойку. Молча.'; }
+    else { deltas = applyFx({ money: -8000, morale: -3 });
+      out = 'Телефон отключён, адрес чужой. Расписку положили в ящик к остальным.'; }
+  } else if (fx.investigate) {
+    if (security() >= 55) { deltas = applyFx({ money: 12000, sec: 6, morale: -4 });
+      out = 'Камеры переставили, и через две ночи всё стало ясно. Человека уволили без скандала.'; }
+    else { deltas = applyFx({ money: -22000, morale: -6 });
+      out = 'Расследование ничего не дало, зато все узнали, что за ними следят.'; }
+  } else if (fx.raise) {
+    const s = g.staff.length ? pick(g.staff) : null;
+    if (s) { s.salary = Math.round(s.salary*1.45/10)*10; s.mood = clamp(s.mood+20); }
+    deltas = applyFx({ morale: 8 });
+    if (s) deltas.push([s.name+' · оклад', '+45%', GOLD]);
+  } else if (fx.lose) {
+    const i = g.staff.length ? Math.floor(Math.random()*g.staff.length) : -1;
+    if (i >= 0) { const s = g.staff.splice(i,1)[0]; deltas.push([s.name+' ушёл', '−1 в штате', RED]); }
+    applyFx({ morale: -6 }, deltas);
+  } else if (fx.closeNight) {
+    deltas = applyFx({ money: -upkeep()-payroll(), rep: -3, heat: -4 });
+  } else {
+    deltas = applyFx(fx);
+  }
+  if (fx.risk) g.chain = fx.risk;                    // «мина», сработает в одну из ближайших ночей
+  if (ch.next) schedule(ch.next.id, ch.next.in);     // продолжение сюжета через N ночей
+  return { title: ev.title, out, deltas };
+}
+
+/* ============================ симуляция ночи ============================ */
+function runNight() {
+  const cap = capacity();
+  const sec = security(), srv = service();
+  const covD = cover('dealer'), covT = cover('tech'), covB = cover('bartender'), covG = cover('guard');
+
+  const demand = Math.round(demandOf() * rnd(0.86, 1.14));
+  const guests = Math.max(0, Math.min(demand, cap));
+  const turned = Math.max(0, demand - guests);
+  const spendMult = 0.72 + srv/125 + (g.morale-50)/420
+    + (g.staff.some(s=>s.trait==='char') ? 0.06 : 0);
+
+  const rows = [];
+  let gross = 0;
+  for (const id of ROOM_IDS) {
+    const lvl = g.rooms[id]; if (!lvl) continue;
+    const R = ROOMS[id];
+    const share = cap ? (R.cap*lvl)/cap : 0;
+    const cv = R.role==='dealer' ? covD : R.role==='tech' ? covT : covB;
+    const rev = Math.round(guests * share * R.spend * REV_BASE * spendMult * (0.42 + 0.58*Math.min(1,cv)));
+    rows.push({ id, name:R.name, guests: Math.round(guests*share), rev });
+    gross += rev;
+  }
+
+  /* --- происшествия --- */
+  const inc = [];
+  let adj = 0, dRep = 0, dHeat = 0, dMor = 0, dSec = 0;
+
+  // шулер
+  let pCheat = 0.11 + (g.rooms.poker?0.09:0) + (g.rooms.vip?0.05:0) + (g.hype>60?0.03:0);
+  if (chance(pCheat)) {
+    if (chance(0.15 + sec/125)) {
+      const w = Math.round(rnd(6000,16000));
+      adj += w; dSec += 1; inc.push({ i:'▣', c:GREEN, t:'Шулер пойман', s:'Охрана сняла его на входе. Изъято '+fmt(w)+' жет.' });
+    } else {
+      const l = Math.round(gross * rnd(0.05,0.13));
+      adj -= l; dRep -= 1; inc.push({ i:'♠', c:RED, t:'Шулер не пойман', s:'Схема сработала. Потеряно '+fmt(l)+' жет.' });
+    }
+  }
+  // кража сотрудника
+  const greedy = g.staff.some(s=>s.trait==='greedy');
+  let pTheft = (g.morale<50 ? (50-g.morale)/170 : 0.015) + (greedy?0.07:0) - sec/900;
+  if (g.staff.some(s=>s.trait==='hon')) pTheft -= 0.04;
+  if (chance(Math.max(0,pTheft))) {
+    const l = Math.round(rnd(7000, 24000) * (1 + g.rooms.vip*0.5));
+    adj -= l; dMor -= 2;
+    inc.push({ i:'✕', c:RED, t:'Недостача в кассе', s:'Из выручки пропало '+fmt(l)+' жет.' });
+  }
+  // драка
+  const full = cap ? guests/cap : 0;
+  let pBrawl = 0.05 + (full>0.9?0.09:0) + (g.morale<40?0.05:0) - sec/420 - g.upg.train*0.02;
+  if (g.staff.some(s=>s.trait==='hot')) pBrawl += 0.05;
+  if (chance(Math.max(0,pBrawl))) {
+    dRep -= 3; adj -= Math.round(rnd(3000,9000)); dHeat += 3;
+    inc.push({ i:'✦', c:RED, t:'Конфликт в зале', s:'Разняли своими силами, но гости видели.' });
+  }
+  // поломка автоматов
+  if (g.rooms.slots && covT < 1 && chance(0.34)) {
+    const l = Math.round(rnd(9000,20000) * g.rooms.slots);
+    adj -= l; inc.push({ i:'⚙', c:RED, t:'Сломались автоматы', s:'Ремонт по вызову: '+fmt(l)+' жет. Нужен свой техник.' });
+  }
+  // VIP-гость
+  if (chance(g.rep/320)) {
+    const w = Math.round(rnd(11000,34000) * (1 + g.rooms.vip*0.9));
+    adj += w; dHeat += 2; inc.push({ i:'@crown', c:GOLD, t:'Крупный гость', s:'Оставил '+fmt(w)+' жет. сверх кассы.' });
+  }
+  // очередь
+  if (turned > 12) { dRep -= 1;
+    inc.push({ i:'⌛', c:RED, t:'Не хватило мест', s:turned+' гостей ушли к конкурентам. Нужны залы.' }); }
+  // недостача штата
+  if (covD < 1 || covB < 1 || covT < 1) { dMor -= 4;
+    inc.push({ i:'♟', c:RED, t:'Смена работала неполной', s:'Люди устали, часть столов простаивала.' }); }
+  if (covG < 1) { dSec -= 0; inc.push({ i:'▣', c:RED, t:'Охраны не хватает', s:'Часть зон осталась без присмотра.' }); }
+  // проверка
+  if (g.heat > 55 && chance((g.heat-45)/130)) {
+    const fine = Math.round(g.heat * 900 * (g.upg.audit ? 0.5 : 1));
+    adj -= fine; dHeat -= 25 + g.upg.audit*10;
+    inc.push({ i:'≡', c:BLUE, t:'Проверка', s:'Штраф '+fmt(fine)+' жет. Внимание властей снизилось.' });
+  }
+  // отложенные «мины»
+  if (g.chain === 'fire' && chance(0.4)) {
+    const l = Math.round(rnd(40000,90000)); adj -= l; dRep -= 5; g.chain = null;
+    inc.push({ i:'△', c:RED, t:'Загорелась проводка', s:'Зал автоматов встал. Ущерб '+fmt(l)+' жет.' });
+  }
+  if (g.chain === 'dark' && chance(0.5)) {
+    const l = Math.round(rnd(20000,45000)); adj -= l; g.chain = null;
+    inc.push({ i:'✕', c:RED, t:'Пересчёт кассы', s:'Не хватило '+fmt(l)+' жет. после тёмной ночи.' });
+  }
+  if (g.chain === 'revenge' && chance(0.35)) {
+    const l = Math.round(rnd(30000,70000)); adj -= l; dRep -= 4; g.chain = null;
+    inc.push({ i:'☂', c:RED, t:'Разбитые витрины', s:'Кто-то передал привет. Ремонт '+fmt(l)+' жет.' });
+  }
+
+  /* --- расходы --- */
+  const sal = payroll(), up = upkeep(), int = Math.round(g.debt*0.05);
+  const net = gross + adj - sal - up - int;
+
+  /* --- применяем --- */
+  g.money += net;
+  if (net > 0) g.totalEarned += net;
+  g.bestNight = Math.max(g.bestNight, net);
+  g.nights++;
+  g.day++;
+  g.rep = Math.round(clamp(g.rep + clamp((srv-45)/13, -4, 4) + dRep + (guests>0 && inc.length===0 ? 1 : 0)));
+  g.morale = Math.round(clamp(g.morale - 2 + dMor + (g.manager==='sonya'?1:0)
+    - (g.staff.some(s=>s.trait==='lazy')?2:0)));
+  g.hype = Math.round(clamp(g.hype * 0.8 - 1));
+  g.heat = Math.round(clamp(g.heat + 1 + dHeat));
+  g.secBonus = clamp(g.secBonus + dSec, -30, 45);
+  g.servBonus = clamp(g.servBonus, -25, 35);
+
+  // увольнения по морали
+  if (g.morale < 28 && g.staff.length > 1 && chance(0.35)) {
+    const s = g.staff.splice(Math.floor(Math.random()*g.staff.length),1)[0];
+    inc.push({ i:'→', c:RED, t:s.name+' уволился', s:'«Здесь больше невозможно работать».' });
+  }
+  g.staff.forEach(s => { s.mood = clamp(s.mood - 1 + (g.morale>65?2:0) - (g.morale<40?2:0)); });
+
+  const lvl = levelOf();
+  const lvlUp = lvl > g.level; g.level = lvl;
+
+  g.report = { guests, demand, turned, cap, rows, gross, adj, sal, up, int, net, inc, lvlUp, lvl,
+               sec: security(), srv: service() };
+
+  // событие следующего дня
+  g.evq = rollEvents();
+  g.evHinted = false;
+  g.adNight = 0;
+  if (g.plus && g.nights % 3 === 0) g.consult += 1;   // бонус подписки
+  refreshCandidates();
+  checkGoals();
+  checkOver();
+  save();
+}
+
+/* Колода: сначала отдаём назревшие продолжения сюжетов, потом случайное
+   событие из тех, что подходят по условиям и давно не выпадали.        */
+function rollEvents() {
+  const list = [];
+
+  // 1. продолжения, которым пришёл срок
+  const due = g.queue.filter(q => q.at <= g.day);
+  g.queue = g.queue.filter(q => q.at > g.day);
+  due.forEach(q => list.push(q.id));
+
+  // 2. случайные события ночи. Чем крупнее заведение, тем гуще поток новостей
+  const drawOne = () => {
+    let pool = EVENTS.filter(e => !e.only && !list.includes(e.id) && (!e.cond || e.cond()));
+    const fresh = pool.filter(e => !g.seen.includes(e.id));
+    if (fresh.length) pool = fresh;                 // повторяем только когда колода кончилась
+    if (!pool.length) return;
+    const total = pool.reduce((a,e)=>a+(e.w||1),0);
+    let r = Math.random()*total;
+    for (const e of pool) { r -= (e.w||1); if (r <= 0) { list.push(e.id); return; } }
+  };
+  if (list.length ? chance(0.4) : chance(0.85)) drawOne();
+  if (list.length && g.level >= 3 && chance(0.34)) drawOne();
+
+  // окно «недавних» держим широким — почти вся колода, чтобы повторы были редкостью
+  g.seen = [...list.filter(id => { const e = EVENTS.find(x=>x.id===id); return e && !e.only; }), ...g.seen].slice(0, 34);
+  return list;
+}
+const schedule = (id, inNights) => g.queue.push({ id, at: g.day + inNights });
+
+function checkOver() {
+  if (g.money < -80000) g.over = { t:'Заведение закрыто за долги',
+    s:'Кредиторы забрали всё: столы, автоматы, вывеску. Свет в зале выключили изнутри.' };
+  else if (g.heat >= 100) g.over = { t:'Лицензия отозвана',
+    s:'Утром приехали не гости. Опечатали кассу, залы и ваш кабинет — теперь надолго.' };
+  if (g.over) { g.screen = 'over'; notif('error'); }
+}
+
+function checkGoals() {
+  for (const gl of GOALS) {
+    if (!g.goals[gl.id] && gl.ok()) {
+      g.goals[gl.id] = true; g.money += gl.rew;
+      toast('Цель: ' + gl.name + ' · +' + fmt(gl.rew));
+    }
+  }
+}
+
+function refreshCandidates() {
+  const roles = Object.keys(ROLES);
+  const n = g.plus ? 5 : 3;                       // подписка: шире выбор
+  g.candidates = Array.from({length:n}, () => mkPerson(pick(roles)));
+}
+
+/* ============================ действия ============================ */
+function buildRoom(id) {
+  const lvl = g.rooms[id], R = ROOMS[id];
+  const cost = lvl === 0 ? R.cost : upCost(id, lvl);
+  if (lvl === 0 && g.level < R.lvlReq) return toast('Нужен уровень ' + R.lvlReq);
+  if (g.money < cost) return toast('Не хватает ' + fmt(cost - g.money) + ' жет.');
+  g.money -= cost; g.rooms[id] = lvl + 1;
+  notif('success'); toast(lvl===0 ? R.name + ' открыт' : R.name + ' → уровень ' + (lvl+1));
+  checkGoals(); save(); closeSheet(); render();
+}
+function buyUpg(k) {
+  const U = UPG[k], l = g.upg[k];
+  if (l >= U.max) return;
+  const cost = U.cost(l);
+  if (g.money < cost) return toast('Не хватает ' + fmt(cost - g.money) + ' жет.');
+  g.money -= cost; g.upg[k] = l + 1;
+  notif('success'); toast(U.name + ' · уровень ' + (l+1));
+  checkGoals(); save(); render();
+}
+function hire(c) {
+  if (g.money < c.salary * 3) return toast('Нужен аванс ' + fmt(c.salary*3) + ' жет.');
+  g.money -= c.salary * 3;
+  c.id = g.nid++;
+  g.staff.push(c);
+  g.candidates = g.candidates.filter(x => x !== c);
+  notif('success'); toast(c.name + ' в команде');
+  checkGoals(); save(); closeSheet(); render();
+}
+function fire(s) {
+  const sev = s.salary * 4;
+  if (g.money < sev) return toast('Выходное пособие ' + fmt(sev) + ' жет.');
+  g.money -= sev;
+  g.staff = g.staff.filter(x => x.id !== s.id);
+  g.morale = clamp(g.morale - 6);
+  toast(s.name + ' уволен · −' + fmt(sev)); save(); closeSheet(); render();
+}
+function bonus() {
+  const cost = Math.round(payroll() * 0.8);
+  if (!cost) return toast('Пока некому платить');
+  if (g.money < cost) return toast('Не хватает ' + fmt(cost - g.money) + ' жет.');
+  g.money -= cost; g.morale = clamp(g.morale + 18);
+  g.staff.forEach(s => s.mood = clamp(s.mood + 16));
+  notif('success'); toast('Премия выплачена · настрой вырос'); save(); render();
+}
+function marketing(tier) {
+  const opts = { s:[22000,14], m:[55000,32], l:[120000,60] }[tier];
+  if (g.money < opts[0]) return toast('Не хватает ' + fmt(opts[0]-g.money) + ' жет.');
+  g.money -= opts[0]; g.hype = clamp(g.hype + opts[1]);
+  notif('success'); toast('Кампания запущена · ажиотаж +' + opts[1]); save(); closeSheet(); render();
+}
+function loan(amount) {
+  const limit = 250000;
+  if (g.debt + amount > limit) return toast('Лимит кредита ' + fmt(limit) + ' жет.');
+  g.debt += amount; g.money += amount;
+  toast('Кредит ' + fmt(amount) + ' · 5% за ночь'); save(); render();
+}
+function repay() {
+  const amt = Math.min(g.debt, Math.max(0, g.money));
+  if (amt <= 0) return toast('Нечем гасить');
+  g.debt -= amt; g.money -= amt;
+  toast('Погашено ' + fmt(amt)); save(); render();
+}
+
+/* ============================ ночь: анимация ============================ */
+let nightBusy = false;
+function startNight() {
+  if (nightBusy) return;
+  if (!g.staff.length) return toast('Нельзя открыться без персонала');
+  nightBusy = true;
+  const lines = [
+    ['Двери открыты. Первые гости в зале', GOLD],
+    ['Столы разогреты, бар работает', 'rgba(242,238,228,.6)'],
+    ['Полночь. Пик посещаемости', BLUE],
+    ['Охрана делает обход', 'rgba(242,238,228,.6)'],
+    ['Утро. Считаем кассу', GREEN]
+  ];
+  const ov = document.getElementById('overlay');
+  ov.innerHTML = `<div class="overlay">
+    <div class="kicker">НОЧЬ ${g.day}</div>
+    <div class="h2" style="margin-bottom:6px">${esc(g.name || 'Казино')}</div>
+    <div id="nlines" style="display:flex;flex-direction:column;gap:12px;min-height:170px"></div>
+    <div style="display:flex;align-items:center;gap:10px;color:${MUT};font-size:12px">
+      <div style="width:14px;height:14px;border:2px solid rgba(232,194,104,.3);border-top-color:${GOLD};border-radius:50%;animation:spin .8s linear infinite"></div>
+      идёт ночь…</div></div>`;
+  const box = document.getElementById('nlines');
+  lines.forEach(([t, c], i) => setTimeout(() => {
+    if (!box.isConnected) return;
+    box.insertAdjacentHTML('beforeend',
+      `<div class="nl" style="color:${c}"><div class="d" style="background:${c}"></div><div>${t}</div></div>`);
+    hap('soft');
+  }, 260 + i * 340));
+  setTimeout(() => {
+    runNight();
+    ov.innerHTML = '';
+    nightBusy = false;
+    if (!g.over) { g.screen = 'report'; notif('success'); }
+    render();
+  }, 260 + lines.length * 340 + 420);
+}
+
+/* ============================ реестр обработчиков ============================ */
+let ACTS = {}, aid = 0;
+const A = fn => { const id = 'a' + (++aid); ACTS[id] = fn; return `data-act="${id}"`; };
+document.getElementById('app').addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const fn = ACTS[el.dataset.act];
+  if (fn) { hap(); fn(e); }
+});
+
+let toastTimer = null;
+function toast(msg) {
+  clearTimeout(toastTimer);
+  document.getElementById('toast').innerHTML = `<div class="toast">${esc(msg)}</div>`;
+  toastTimer = setTimeout(() => { const t = document.getElementById('toast'); if (t) t.innerHTML = ''; }, 2600);
+}
+
+/* ============================ листы (bottom sheets) ============================ */
+let sheetFn = null;
+function openSheet(fn) { sheetFn = fn; render(); }
+function closeSheet() { sheetFn = null; render(); }
+function renderSheet() {
+  const box = document.getElementById('sheet');
+  if (!sheetFn) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="sheet-wrap" ${A(e => { if (e.target.classList.contains('sheet-wrap')) closeSheet(); })}>
+    <div class="sheet"><div class="grab"></div>${sheetFn()}</div></div>`;
+}
+
+function sheetRoom(id) {
+  const R = ROOMS[id], lvl = g.rooms[id];
+  const cost = lvl === 0 ? R.cost : upCost(id, lvl);
+  const locked = lvl === 0 && g.level < R.lvlReq;
+  const nd = R.need(lvl + 1), have = rolePower(R.role).toFixed(1);
+  return `<div style="display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;gap:12px;align-items:center">
+      <div class="ico" style="width:46px;height:46px;border-radius:14px;background:rgba(232,194,104,.12);color:${GOLD};font-size:20px">${ic(R.icon, 24)}</div>
+      <div><div class="h2" style="font-size:18px">${R.name}</div>
+        <div class="muted" style="font-size:12.5px">${lvl ? 'Уровень ' + lvl : 'Не открыт'}</div></div>
+    </div>
+    <div class="sub" style="font-size:13.5px">${R.desc}</div>
+    <div class="g2">
+      <div class="stat"><span class="muted" style="font-size:11px">Вместимость</span><span class="num" style="font-size:16px">${R.cap * (lvl+1)}</span></div>
+      <div class="stat"><span class="muted" style="font-size:11px">Содержание / ночь</span><span class="num" style="font-size:16px;color:${RED}">${fmt(R.upkeep*(lvl+1))}</span></div>
+      <div class="stat"><span class="muted" style="font-size:11px">Нужно ${ROLES[R.role].name.toLowerCase()}</span><span class="num" style="font-size:16px">${nd}</span></div>
+      <div class="stat"><span class="muted" style="font-size:11px">Сейчас в силе</span><span class="num" style="font-size:16px;color:${have >= nd ? GREEN : RED}">${have}</span></div>
+    </div>
+    ${locked ? `<div class="warn" style="background:rgba(224,82,82,.1);border:1px solid rgba(224,82,82,.3);color:#f0a0a0">Откроется на ${R.lvlReq}-м уровне казино</div>` : ''}
+    <button class="btn" ${locked || g.money < cost ? '' : A(() => buildRoom(id))} ${locked || g.money < cost ? 'disabled' : ''}>
+      ${lvl === 0 ? 'Открыть · ' + fmt(cost) : 'Улучшить до ур. ' + (lvl+1) + ' · ' + fmt(cost)}
+    </button>
+    <button class="btn-ghost" ${A(closeSheet)}>Закрыть</button></div>`;
+}
+
+function sheetPerson(s) {
+  const t = traitOf(s);
+  return `<div style="display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;gap:12px;align-items:center">
+      <div class="ava" style="width:52px;height:52px;background:${s.ava};font-size:19px">${s.init}</div>
+      <div><div class="h2" style="font-size:18px">${s.name}</div>
+        <div class="muted" style="font-size:12.5px">${ROLES[s.role].name} · мастерство ${'★'.repeat(s.skill)}${'·'.repeat(5-s.skill)}</div></div>
+    </div>
+    ${t ? `<div class="warn" style="background:${t.good?'rgba(79,196,127,.09)':'rgba(224,82,82,.09)'};border:1px solid ${t.good?'rgba(79,196,127,.3)':'rgba(224,82,82,.3)'};color:${t.good?GREEN:'#f0a0a0'}">${t.name} — ${t.note}</div>` : ''}
+    <div class="g2">
+      <div class="stat"><span class="muted" style="font-size:11px">Оклад / ночь</span><span class="num" style="font-size:16px;color:${GOLD}">${fmt(s.salary)}</span></div>
+      <div class="stat"><span class="muted" style="font-size:11px">Настрой</span><span class="num" style="font-size:16px;color:${s.mood>60?GREEN:s.mood>35?GOLD:RED}">${s.mood}</span></div>
+    </div>
+    <button class="btn-ghost" style="border-color:rgba(224,82,82,.35);color:#f0a0a0" ${A(() => fire(s))}>Уволить · пособие ${fmt(s.salary*4)}</button>
+    <button class="btn-ghost" ${A(closeSheet)}>Закрыть</button></div>`;
+}
+
+function sheetHire() {
+  const list = g.candidates.map(c => {
+    const t = traitOf(c);
+    return `<div class="card" style="padding:13px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;gap:11px;align-items:center">
+        <div class="ava" style="width:42px;height:42px;background:${c.ava};font-size:16px">${c.init}</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;gap:7px;align-items:baseline"><span style="font-size:14.5px;font-weight:700">${c.name}</span>
+            <span class="muted" style="font-size:11.5px">${ROLES[c.role].name}</span></div>
+          <div style="font-size:12px;color:${GOLD}">${'★'.repeat(c.skill)}${'<span style="color:rgba(255,255,255,.2)">'+'★'.repeat(5-c.skill)+'</span>'} · ${fmt(c.salary)} / ночь</div>
+        </div>
+      </div>
+      ${t ? `<div style="font-size:12px;color:${t.good?GREEN:RED}">${t.good?'+':'−'} ${t.name}: ${t.note}</div>` : ''}
+      <button class="btn-gold-o" style="width:100%" ${A(() => hire(c))}>Нанять · аванс ${fmt(c.salary*3)}</button>
+    </div>`;
+  }).join('') || `<div class="muted" style="font-size:13px">Кандидаты появятся после следующей ночи.</div>`;
+  return `<div style="display:flex;flex-direction:column;gap:12px">
+    <div class="h2" style="font-size:18px">Кто пришёл на собеседование</div>
+    <div class="muted" style="font-size:12.5px;margin-top:-6px">Список обновляется каждую ночь. Аванс — три оклада.</div>
+    ${list}
+    <button class="btn-ghost" ${A(closeSheet)}>Закрыть</button></div>`;
+}
+
+function sheetMarketing() {
+  const opt = (k, price, hy, label, note) => `
+    <div class="card tap" style="padding:14px;display:flex;gap:12px;align-items:center" ${A(() => marketing(k))}>
+      <div class="ico" style="background:rgba(232,194,104,.12);color:${GOLD}">◈</div>
+      <div style="flex:1"><div style="font-size:14px;font-weight:600">${label}</div>
+        <div class="muted" style="font-size:12px">${note} · ажиотаж +${hy}</div></div>
+      <div style="font-size:13px;font-weight:700;color:${g.money>=price?GOLD:RED}">${fmt(price)}</div>
+    </div>`;
+  return `<div style="display:flex;flex-direction:column;gap:12px">
+    <div class="h2" style="font-size:18px">Реклама</div>
+    <div class="muted" style="font-size:12.5px;margin-top:-6px">Ажиотаж поднимает поток гостей и тает каждую ночь на 20%.</div>
+    ${opt('s',22000,14,'Афиши у входа','Дёшево и локально')}
+    ${opt('m',55000,32,'Кампания в городе','Радио, экраны, курьеры')}
+    ${opt('l',120000,60,'Большое открытие','Гремит неделю')}
+    <button class="btn-ghost" ${A(closeSheet)}>Закрыть</button></div>`;
+}
+
+/* ============================ экраны ============================ */
+function scrOnboard() {
+  const slides = [
+    `<div style="display:flex;flex-direction:column;gap:20px">
+      <div style="width:110px;height:110px;border-radius:26px;background:linear-gradient(160deg,#1c1826,#12101a);border:1px solid rgba(232,194,104,.35);display:flex;align-items:center;justify-content:center;color:${GOLD};animation:glow 3s ease-in-out infinite">${crown(74)}</div>
+      <div class="h1">Это твоё казино.</div>
+      <div class="sub">Маленький зал на грани закрытия, 130 000 жетонов в сейфе и город, который ещё о тебе не слышал.</div></div>`,
+    `<div style="display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;gap:10px">
+        <div style="flex:1;height:104px;border-radius:18px;background:#17141f;border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px"><span style="font-size:22px;color:${RED}">✕</span><span style="font-size:12px;color:rgba(242,238,228,.55)">Ставки</span></div>
+        <div style="flex:1;height:104px;border-radius:18px;background:linear-gradient(160deg,#231d2e,#17141f);border:1px solid rgba(232,194,104,.4);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px"><span style="font-size:22px;color:${GOLD}">✓</span><span style="font-size:12px;color:${GOLD}">Управление</span></div>
+      </div>
+      <div class="h1" style="font-size:26px;line-height:1.25">Ты не играешь. Ты управляешь.</div>
+      <div class="sub">Все жетоны виртуальные. Твоя игра — залы, люди, риски и решения в четыре утра.</div></div>`,
+    `<div style="display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;gap:7px;flex-wrap:wrap"><div class="chip">Открыть зал</div><div class="chip">Нанять смену</div><div class="chip on">Пережить ночь</div></div>
+      <div class="h1" style="font-size:26px;line-height:1.25">Каждая ночь считается по-настоящему.</div>
+      <div class="sub">Гости, выручка, кражи, проверки и увольнения. Прогорел — заведение закрывают. Навсегда.</div></div>`
+  ];
+  const dots = [0,1,2].map(i => `<div style="width:22px;height:4px;border-radius:2px;background:${g.obStep===i?GOLD:'rgba(255,255,255,.18)'}"></div>`).join('');
+  return `<div style="flex:1;display:flex;flex-direction:column;padding:26px;min-height:100%">
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center">${slides[g.obStep]}</div>
+    <div style="flex:none;display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;gap:6px;justify-content:center">${dots}</div>
+      <button class="btn" ${A(() => { if (g.obStep < 2) { g.obStep++; save(); render(); } else go('name'); })}>${g.obStep<2?'Дальше':'Принять казино'}</button>
+      <div style="text-align:center;font-size:10.5px;letter-spacing:.14em;color:rgba(242,238,228,.3)">ПРОЕКТ BY PINLA GROUP</div>
+    </div></div>`;
+}
+
+function scrName() {
+  const ideas = ['Золотая Миля','Полночь','Аврора','Соляра'].map(l =>
+    `<button class="chip" ${A(() => { g.name = l; save(); render(); })}>${l}</button>`).join('');
+  const ok = (g.name || '').trim().length > 0;
+  return `<div class="pad" style="gap:20px;justify-content:center;min-height:100%;padding:26px">
+    <div style="display:flex;flex-direction:column;gap:9px">
+      <div class="kicker">ШАГ 1 ИЗ 2</div>
+      <div class="h1" style="font-size:25px;line-height:1.25">Как назовём заведение?</div>
+      <div class="muted" style="font-size:13.5px">Имя появится на вывеске и в отчётах.</div></div>
+    <input id="nameInput" value="${esc(g.name)}" placeholder="Название казино" maxlength="24"
+      style="width:100%;padding:15px;border-radius:14px;background:#17141f;border:1px solid rgba(232,194,104,.35);color:#f2eee4;font-size:17px;outline:none">
+    <div style="display:flex;flex-wrap:wrap;gap:8px">${ideas}</div>
+    <button class="btn" ${A(() => { if ((g.name||'').trim()) go('hire0'); })} ${ok?'':'disabled'}>Дальше</button></div>`;
+}
+
+function scrHire0() {
+  const cands = [
+    { id:'sonya', name:'Соня', init:'С', ava:AVA[0], sal:'2 400 / ночь',
+      p:'Сервис заведения выше, настрой команды растёт сам', m:'Дорогие вкусы: содержание залов не экономит' },
+    { id:'mark', name:'Марк', init:'М', ava:AVA[1], sal:'1 900 / ночь',
+      p:'Содержание залов дешевле на 12%', m:'С людьми жёсток: настрой падает быстрее' }
+  ].map(c => `
+    <div class="card tap" style="display:flex;gap:13px;padding:15px;border-radius:18px;border-color:${g.manager===c.id?'rgba(232,194,104,.6)':'rgba(255,255,255,.08)'}" ${A(() => { g.manager = c.id; save(); render(); })}>
+      <div class="ava" style="width:50px;height:50px;border-radius:14px;background:${c.ava};font-size:18px">${c.init}</div>
+      <div style="display:flex;flex-direction:column;gap:5px;min-width:0">
+        <div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:15.5px;font-weight:700">${c.name}</span><span style="font-size:12px;color:${GOLD}">${c.sal}</span></div>
+        <div style="font-size:12.5px;line-height:1.45;color:${GREEN}">+ ${c.p}</div>
+        <div style="font-size:12.5px;line-height:1.45;color:${RED}">− ${c.m}</div></div>
+    </div>`).join('');
+  return `<div class="pad" style="gap:16px;justify-content:center;min-height:100%;padding:26px">
+    <div style="display:flex;flex-direction:column;gap:9px">
+      <div class="kicker">ШАГ 2 ИЗ 2</div>
+      <div class="h1" style="font-size:25px;line-height:1.25">Кто будет управляющим?</div>
+      <div class="muted" style="font-size:13.5px">Выбор влияет на весь дальнейший бизнес.</div></div>
+    ${cands}
+    <button class="btn" ${A(startGame)} ${g.manager?'':'disabled'}>Открыть двери</button></div>`;
+}
+
+function startGame() {
+  if (!g.manager) return;
+  g.staff = [mkPerson('dealer',2), mkPerson('dealer',1), mkPerson('guard',2)];
+  g.staff.forEach(s => s.id = g.nid++);
+  refreshCandidates();
+  g.screen = 'home';
+  save(); render();
+  notif('success'); toast('Двери открыты. Первая ночь ждёт.');
+}
+
+/* ---------- главный экран ---------- */
+function scrHome() {
+  const cap = capacity(), sec = security(), srv = service();
+  const projDemand = demandOf();
+  const projGuests = Math.min(projDemand, cap);
+  const costs = payroll() + upkeep() + Math.round(g.debt*0.05);
+
+  const metric = (n, v, c, note) => `
+    <div class="stat"><div class="row" style="align-items:baseline">
+      <span class="muted" style="font-size:11.5px">${n}</span><span class="num" style="font-size:14px;color:${c}">${v}</span></div>
+      <div class="bar"><i style="background:${c};width:${clamp(v)}%"></i></div>
+      ${note ? `<div style="font-size:10.5px;color:${MUT}">${note}</div>` : ''}</div>`;
+
+  const warns = [];
+  if (cover('dealer') < 1) warns.push(['Не хватает крупье — часть столов простоит', RED]);
+  if (cover('guard') < 1) warns.push(['Охраны меньше нормы — риск краж и драк', RED]);
+  if (g.rooms.slots && cover('tech') < 1) warns.push(['Нет техника — автоматы сломаются', RED]);
+  if (g.rooms.bar && cover('bartender') < 1) warns.push(['Бар без бармена — сервис падает', RED]);
+  if (g.morale < 40) warns.push(['Настрой команды низкий — выплати премию', RED]);
+  if (g.heat > 60) warns.push(['Внимание властей высокое — жди проверку', BLUE]);
+  if (projDemand > cap) warns.push([`Спрос выше вместимости на ${projDemand-cap} гостей — открывай залы`, GOLD]);
+  const warnHtml = warns.slice(0,3).map(([t,c]) => `
+    <div class="warn" style="background:${c===RED?'rgba(224,82,82,.09)':c===BLUE?'rgba(90,162,224,.09)':'rgba(232,194,104,.09)'};border:1px solid ${c}44;color:${c===RED?'#f0a0a0':c}">
+      <div style="width:6px;height:6px;border-radius:50%;background:${c};margin-top:5px;flex:none;animation:pulse 1.6s infinite"></div><div>${t}</div></div>`).join('');
+
+  const rooms = ROOM_IDS.map(id => {
+    const R = ROOMS[id], lvl = g.rooms[id];
+    const locked = lvl === 0 && g.level < R.lvlReq;
+    const cost = lvl === 0 ? R.cost : upCost(id, lvl);
+    const cv = cover(R.role);
+    return `<div class="card tap" style="flex:none;width:132px;padding:13px;display:flex;flex-direction:column;gap:7px;opacity:${locked?.5:1};background:${lvl?'linear-gradient(170deg,#1c1826,#141120)':'#141120'}" ${A(() => openSheet(() => sheetRoom(id)))}>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div style="width:32px;height:32px;border-radius:10px;background:rgba(232,194,104,.12);display:flex;align-items:center;justify-content:center;color:${GOLD};font-size:15px">${ic(R.icon, 19)}</div>
+        ${lvl ? `<span class="muted" style="font-size:10.5px">ур.${lvl}</span>` : ''}</div>
+      <div style="font-size:12.5px;font-weight:600;line-height:1.25">${R.name}</div>
+      ${lvl
+        ? `<div style="font-size:11.5px;color:${cv>=1?GREEN:RED}">${cv>=1?'смена в норме':'не хватает людей'}</div>
+           <div style="font-size:10.5px;color:${MUT}">мест ${R.cap*lvl} · улучшить ${fmt(cost)}</div>`
+        : locked
+          ? `<div style="font-size:11.5px;color:${MUT}">с ${R.lvlReq} уровня</div><div style="font-size:10.5px;color:${MUT}">&nbsp;</div>`
+          : `<div style="font-size:11.5px;color:${GOLD}">открыть · ${fmt(R.cost)}</div><div style="font-size:10.5px;color:${MUT}">мест ${R.cap}</div>`}
+    </div>`;
+  }).join('');
+
+  const last = g.report;
+  const lastHtml = last ? `
+    <div class="card tap" style="padding:13px 14px;display:flex;gap:11px;align-items:center" ${A(() => { g.screen='report'; render(); })}>
+      <div class="ico" style="background:${last.net>=0?'rgba(79,196,127,.12)':'rgba(224,82,82,.12)'};color:${last.net>=0?GREEN:RED}">▤</div>
+      <div style="flex:1"><div style="font-size:13.5px;font-weight:600">Отчёт за ночь ${g.day-1}</div>
+        <div class="muted" style="font-size:11.5px">${fmt(last.guests)} гостей · ${last.inc.length} происшествий</div></div>
+      <div style="font-size:15px;font-weight:700;color:${last.net>=0?GREEN:RED}">${sgn(last.net)}</div>
+    </div>` : '';
+
+  const nextGoal = GOALS.find(x => !g.goals[x.id]);
+
+  return `<div class="pad">
+    <div class="hero">
+      <div class="row" style="align-items:flex-start">
+        <div style="display:flex;flex-direction:column;gap:3px">
+          <div class="muted" style="font-size:11px;letter-spacing:.08em">СЛЕДУЮЩАЯ НОЧЬ</div>
+          <div style="display:flex;align-items:baseline;gap:6px">
+            <span class="num" style="font-size:26px;color:${GOLD}">${fmt(projGuests)}</span>
+            <span class="muted" style="font-size:12.5px">гостей ожидается</span></div>
+          <div class="muted" style="font-size:11.5px">вместимость ${fmt(cap)} · спрос ${fmt(projDemand)}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="muted" style="font-size:11px">Расходы за ночь</div>
+          <div style="font-size:15px;font-weight:700;color:${RED}">−${fmt(costs)}</div>
+          <div class="muted" style="font-size:10.5px">штат ${fmt(payroll())} · залы ${fmt(upkeep())}</div>
+        </div>
+      </div>
+      <button class="btn" style="animation:glow 3s ease-in-out infinite" ${A(startNight)}>Открыть двери · ночь ${g.day}</button>
+    </div>
+
+    ${warnHtml}
+
+    <div class="g2">
+      ${metric('Репутация', g.rep, GOLD, 'поток гостей')}
+      ${metric('Безопасность', sec, sec<50?RED:GREEN, 'защита кассы')}
+      ${metric('Сервис', srv, srv<45?RED:GREEN, 'средний чек')}
+      ${metric('Настрой', g.morale, g.morale<40?RED:GREEN, 'работа смены')}
+      ${metric('Ажиотаж', g.hype, VIOLET, 'тает каждую ночь')}
+      ${metric('Внимание властей', g.heat, g.heat>60?RED:BLUE, 'риск проверки')}
+    </div>
+
+    ${lastHtml}
+
+    ${nextGoal ? `<div class="card" style="padding:13px 14px;display:flex;gap:11px;align-items:center">
+      <div class="ico" style="background:rgba(232,194,104,.12);color:${GOLD}">✦</div>
+      <div style="flex:1"><div style="font-size:13.5px;font-weight:600">${nextGoal.name}</div>
+        <div class="muted" style="font-size:11.5px">${nextGoal.hint} · награда ${fmt(nextGoal.rew)}</div></div></div>` : ''}
+
+    <div style="display:flex;flex-direction:column;gap:9px">
+      <div class="row"><span class="h3">Помещения</span>
+        <span class="muted" style="font-size:11.5px">${ROOM_IDS.filter(i=>g.rooms[i]).length} из ${ROOM_IDS.length}</span></div>
+      <div style="display:flex;gap:9px;overflow-x:auto;padding-bottom:4px">${rooms}</div>
+    </div>
+
+    <div class="g2">
+      <button class="btn-ghost" ${A(() => openSheet(sheetMarketing))}>◈ Реклама</button>
+      <button class="btn-ghost" ${A(() => openSheet(sheetHire))}>♟ Нанять</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- отчёт ---------- */
+function scrReport() {
+  const r = g.report;
+  if (!r) { g.screen = 'home'; return scrHome(); }
+  const rows = r.rows.map(x => `
+    <div class="row" style="padding:2px 0">
+      <span style="font-size:13px">${x.name} <span class="muted">· ${fmt(x.guests)}</span></span>
+      <span style="font-size:13px;font-weight:700;color:${GOLD}">${fmt(x.rev)}</span></div>`).join('');
+  const inc = r.inc.length ? r.inc.map(i => `
+    <div class="card" style="padding:12px 13px;display:flex;gap:10px;align-items:flex-start;border-color:${i.c}33">
+      <div class="ico" style="width:30px;height:30px;border-radius:9px;background:${i.c}1f;color:${i.c};font-size:13px">${ic(i.i, 16)}</div>
+      <div><div style="font-size:13px;font-weight:600">${i.t}</div>
+        <div class="muted" style="font-size:11.5px;line-height:1.4">${i.s}</div></div></div>`).join('')
+    : `<div class="card" style="padding:13px;font-size:13px;color:${GREEN}">Тихая ночь. Ни одного происшествия.</div>`;
+
+  const line = (n, v, c) => `<div class="row"><span style="font-size:13px" class="muted">${n}</span><span style="font-size:13.5px;font-weight:700;color:${c}">${v}</span></div>`;
+
+  return `<div class="pad">
+    <div class="kicker">ИТОГИ НОЧИ ${g.day-1}</div>
+    <div class="hero">
+      <div class="muted" style="font-size:11px;letter-spacing:.08em">ЧИСТАЯ ПРИБЫЛЬ</div>
+      <div class="num" style="font-size:34px;color:${r.net>=0?GREEN:RED};margin-top:-6px">${sgn(r.net)}</div>
+      <div style="display:flex;gap:14px;font-size:12px;color:rgba(242,238,228,.55)">
+        <span>${fmt(r.guests)} гостей</span>${r.turned>0?`<span style="color:${RED}">${fmt(r.turned)} не вошли</span>`:''}<span>из ${fmt(r.cap)} мест</span>
+      </div>
+    </div>
+
+    ${r.lvlUp ? `<div class="warn" style="background:rgba(232,194,104,.1);border:1px solid rgba(232,194,104,.4);color:${GOLD}">
+      <div>★</div><div><b>Уровень ${r.lvl}: ${levelTitle(r.lvl)}</b><br>Открыты новые помещения — загляни в «Помещения».</div></div>` : ''}
+
+    <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:8px">
+      <div class="h3" style="font-size:12px">Выручка по залам</div>
+      ${rows}
+      <div style="height:1px;background:rgba(255,255,255,.08);margin:4px 0"></div>
+      ${line('Выручка', fmt(r.gross), GREEN)}
+      ${r.adj !== 0 ? line('Происшествия', sgn(r.adj), r.adj>0?GREEN:RED) : ''}
+      ${line('Зарплаты', '−'+fmt(r.sal), RED)}
+      ${line('Содержание залов', '−'+fmt(r.up), RED)}
+      ${r.int > 0 ? line('Проценты по кредиту', '−'+fmt(r.int), RED) : ''}
+      <div style="height:1px;background:rgba(255,255,255,.08);margin:4px 0"></div>
+      ${line('Итого', sgn(r.net), r.net>=0?GREEN:RED)}
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:9px">
+      <div class="h3">Происшествия</div>${inc}</div>
+
+    ${r.net > 0 && !g.adNight ? `
+      <button class="btn-ghost" style="border-color:rgba(79,196,127,.35);color:${GREEN}" ${A(() => {
+        watchAd(() => { g.adNight = 1; g.money += r.net; g.totalEarned += r.net;
+          notif('success'); save(); render(); toast('Прибыль ночи удвоена: +' + fmt(r.net)); });
+      })}>▷ Смотреть ролик · удвоить прибыль (+${fmt(r.net)})</button>` : ''}
+    ${g.adNight ? `<div class="warn" style="background:rgba(79,196,127,.08);border:1px solid rgba(79,196,127,.3);color:${GREEN}"><div>✓</div><div>Прибыль этой ночи удвоена</div></div>` : ''}
+
+    <button class="btn" ${A(() => { g.screen = g.evq.length ? 'event' : 'home'; save(); render(); })}>
+      ${g.evq.length ? (g.evq.length > 1 ? `Дальше — разговоров: ${g.evq.length}` : 'Дальше — есть разговор') : 'В зал'}</button>
+  </div>`;
+}
+
+/* ---------- консультант: честный разбор последствий ---------- */
+const FXNAME = { money:'баланс', rep:'репутация', sec:'безопасность', serv:'сервис',
+                 morale:'настрой', heat:'внимание властей', hype:'ажиотаж' };
+function fxHint(c) {
+  const f = c.fx, p = [];
+  for (const k of ['money','rep','sec','serv','morale','heat','hype'])
+    if (f[k]) p.push(FXNAME[k] + ' ' + (k === 'money' ? sgn(f[k]) : (f[k] > 0 ? '+' : '') + f[k]));
+  if (f.payroll)  p.push('выплата ' + fmt(Math.round(payroll() * Math.abs(f.payroll))));
+  if (f.coin)     p.push('удачный исход с шансом ' + Math.round(f.coin.p * 100) + '%');
+  if (f.stat) {
+    const s = f.stat, cur = STAT[s.key].v();
+    p.push(STAT[s.key].n + ' ' + cur + ' против ' + s.need + ' — ' + (cur >= s.need ? 'хватит' : 'не хватит'));
+  }
+  if (f.join)     p.push('в команду придёт ' + ROLES[f.join.role].name.toLowerCase());
+  if (f.gamble)   p.push('шанс удачного исхода ≈' + Math.round((0.42 + security()/400) * 100) + '%, растёт с безопасностью');
+  if (f.pressHonest) p.push(service() >= 60
+      ? 'сервис ' + service() + ' — материал выйдет тёплым'
+      : 'сервис ' + service() + ' — при таком материал ударит по репутации (нужно 60)');
+  if (f.debtGamble)  p.push('вернёт долг с шансом 50%');
+  if (f.investigate) p.push(security() >= 55
+      ? 'безопасность ' + security() + ' — расследование удастся'
+      : 'безопасность ' + security() + ' — не хватит, нужно 55');
+  if (f.raise)     p.push('случайному сотруднику +45% к окладу навсегда');
+  if (f.lose)      p.push('уйдёт случайный сотрудник');
+  if (f.closeNight) p.push('ночь пропадёт: −' + fmt(upkeep() + payroll()));
+  if (f.risk)      p.push('оставит риск на будущие ночи');
+  return p.join(' · ') || 'без последствий';
+}
+
+/* ---------- событие ---------- */
+function scrEvent() {
+  const ev = EVENTS.find(e => e.id === g.evq[0]);
+  if (!ev) { g.screen = 'home'; return scrHome(); }
+  const ch = ev.ch.filter(c => !c.req || c.req()).map(c => `
+    <button class="card tap" style="display:flex;flex-direction:column;gap:3px;text-align:left;padding:14px 15px;color:#f2eee4;cursor:pointer;width:100%;border-color:rgba(255,255,255,.09)" ${A(() => {
+      const res = resolveChoice(ev, c);
+      g.evq = g.evq.slice(1); g.evHinted = false;
+      g.evRes = res; g.screen = 'evres'; checkGoals(); checkOver(); save(); render();
+    })}>
+      <span style="font-size:14.5px;font-weight:600">${c.l}</span>
+      <span style="font-size:12px;color:${MUT}">${c.h}</span>
+      ${g.evHinted ? `<span style="font-size:11.5px;color:${BLUE};margin-top:3px">◔ ${fxHint(c)}</span>` : ''}
+    </button>`).join('');
+
+  const consult = g.evHinted
+    ? `<div class="warn" style="background:rgba(90,162,224,.08);border:1px solid rgba(90,162,224,.3);color:${BLUE}">
+         <div>◔</div><div>Консультант разобрал варианты. Осталось визитов: ${g.consult}</div></div>`
+    : g.consult > 0
+      ? `<button class="btn-ghost" ${A(async () => {
+            if (await spend('consult')) { g.evHinted = true; save(); render(); }
+            else { toast('Визиты закончились'); render(); }
+          })}>◔ Спросить консультанта · осталось ${g.consult}</button>`
+      : `<button class="btn-ghost" ${A(() => go('shop'))}>◔ Консультант подскажет последствия · в магазине</button>`;
+
+  return `<div class="pad" style="gap:16px">
+    <div style="border-radius:20px;padding:18px;background:linear-gradient(160deg,#251522,#171020);border:1px solid rgba(224,82,82,.35);display:flex;flex-direction:column;gap:11px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="width:7px;height:7px;border-radius:50%;background:${RED};animation:pulse 1.4s infinite"></div>
+        <span style="font-size:10.5px;letter-spacing:.14em;color:${RED};font-weight:700">${ev.kicker}</span></div>
+      <div style="font-family:'Unbounded';font-size:19px;font-weight:700;line-height:1.3">${ev.title}</div>
+      <div style="font-size:14px;line-height:1.6;color:rgba(242,238,228,.7)">${ev.text}</div></div>
+    <div class="muted" style="font-size:12.5px">Какое решение примешь?</div>
+    <div style="display:flex;flex-direction:column;gap:8px">${ch}</div>
+    ${consult}</div>`;
+}
+
+function scrEvRes() {
+  const r = g.evRes;
+  if (!r) { g.screen = 'home'; return scrHome(); }
+  const d = r.deltas.map(x => `<div class="row"><span style="font-size:13.5px;color:rgba(242,238,228,.7)">${x[0]}</span>
+    <span style="font-size:14.5px;font-weight:700;color:${x[2]}">${x[1]}</span></div>`).join('')
+    || `<div class="muted" style="font-size:13px">Ничего не изменилось. Пока.</div>`;
+  return `<div class="pad" style="gap:16px">
+    <div class="kicker">ИТОГ РЕШЕНИЯ</div>
+    <div style="font-family:'Unbounded';font-size:19px;font-weight:700;line-height:1.3">${r.title}</div>
+    <div style="font-size:14px;line-height:1.6;color:rgba(242,238,228,.7)">${r.out}</div>
+    <div class="card" style="padding:15px;display:flex;flex-direction:column;gap:11px">${d}</div>
+    <button class="btn" ${A(() => { g.evRes=null; g.screen = g.evq.length ? 'event' : 'home'; save(); render(); })}>
+      ${g.evq.length ? 'Дальше — ещё разговор' : 'В зал'}</button></div>`;
+}
+
+/* ---------- команда ---------- */
+function scrStaff() {
+  const roleRow = r => {
+    const need = needOf(r), pw = rolePower(r), ok = pw >= need;
+    return `<div class="stat"><div class="row"><span class="muted" style="font-size:11px">${ROLES[r].name}</span>
+      <span class="num" style="font-size:13px;color:${ok?GREEN:RED}">${pw.toFixed(1)}/${need}</span></div>
+      <div class="bar"><i style="background:${ok?GREEN:RED};width:${need?clamp(pw/need*100):100}%"></i></div></div>`;
+  };
+  const list = g.staff.map(s => {
+    const t = traitOf(s);
+    return `<div class="card tap" style="display:flex;gap:11px;align-items:center;padding:13px" ${A(() => openSheet(() => sheetPerson(s)))}>
+      <div class="ava" style="width:42px;height:42px;background:${s.ava};font-size:15px">${s.init}</div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:baseline;gap:7px"><span style="font-size:14px;font-weight:700">${s.name}</span>
+          <span class="muted" style="font-size:11.5px">${ROLES[s.role].name}</span></div>
+        <div style="font-size:11.5px;color:${GOLD}">${'★'.repeat(s.skill)}<span style="color:rgba(255,255,255,.2)">${'★'.repeat(5-s.skill)}</span>${t?` <span style="color:${t.good?GREEN:RED}">· ${t.name}</span>`:''}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:12.5px;color:${GOLD};font-weight:600">${fmt(s.salary)}</div>
+        <div style="display:flex;align-items:center;gap:5px;justify-content:flex-end">
+          <div style="width:6px;height:6px;border-radius:50%;background:${s.mood>60?GREEN:s.mood>35?GOLD:RED}"></div>
+          <span class="muted" style="font-size:10.5px">${s.mood}</span></div>
+      </div></div>`;
+  }).join('') || `<div class="muted" style="font-size:13px">В штате никого. Нельзя открыться без людей.</div>`;
+
+  return `<div class="pad">
+    <div class="h2">Команда</div>
+    <div class="g3">
+      <div class="stat"><span class="muted" style="font-size:11px">Штат</span><span class="num" style="font-size:17px">${g.staff.length}</span></div>
+      <div class="stat"><span class="muted" style="font-size:11px">ФОТ / ночь</span><span class="num" style="font-size:17px;color:${GOLD}">${fmt(payroll())}</span></div>
+      <div class="stat"><span class="muted" style="font-size:11px">Настрой</span><span class="num" style="font-size:17px;color:${g.morale<40?RED:GREEN}">${g.morale}</span></div>
+    </div>
+    <div class="h3">Укомплектованность смены</div>
+    <div class="g2">${Object.keys(ROLES).map(roleRow).join('')}</div>
+    <div class="muted" style="font-size:11.5px;margin-top:-4px">Считается сила смены: опытный сотрудник закрывает больше, чем новичок.</div>
+    <div class="g2">
+      <button class="btn-ghost" ${A(() => openSheet(sheetHire))}>+ Нанять</button>
+      <button class="btn-ghost" ${A(bonus)}>Премия · ${fmt(Math.round(payroll()*0.8))}</button>
+    </div>
+    ${list}
+  </div>`;
+}
+
+/* ---------- финансы ---------- */
+function scrFinance() {
+  const r = g.report;
+  const upg = Object.keys(UPG).map(k => {
+    const U = UPG[k], l = g.upg[k], max = l >= U.max;
+    return `<div class="card" style="display:flex;gap:11px;align-items:center;padding:13px">
+      <div class="ico" style="background:rgba(232,194,104,.12);color:${GOLD}">${U.icon}</div>
+      <div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:600">${U.name} <span class="muted">${l}/${U.max}</span></div>
+        <div class="muted" style="font-size:11.5px">${U.eff}</div></div>
+      ${max ? `<div style="font-size:12px;color:${GREEN};font-weight:700">макс ✓</div>`
+            : `<button class="btn-gold-o" ${g.money>=U.cost(l)?A(()=>buyUpg(k)):''} ${g.money>=U.cost(l)?'':'disabled'}>${fmt(U.cost(l))}</button>`}
+    </div>`;
+  }).join('');
+
+  return `<div class="pad">
+    <div class="h2">Финансы</div>
+    <div class="hero" style="border-radius:18px">
+      <div class="row"><span class="muted" style="font-size:13px">Баланс</span>
+        <span class="num" style="font-size:18px;color:${g.money<0?RED:GOLD}">${fmt(g.money)}</span></div>
+      <div class="row"><span class="muted" style="font-size:13px">Долг</span>
+        <span style="font-size:14px;font-weight:700;color:${g.debt?RED:MUT}">${fmt(g.debt)}</span></div>
+      <div class="row"><span class="muted" style="font-size:13px">Всего заработано</span>
+        <span style="font-size:14px;font-weight:700;color:${GREEN}">${fmt(g.totalEarned)}</span></div>
+      <div style="height:1px;background:rgba(255,255,255,.08)"></div>
+      <div class="row"><span style="font-size:13px;font-weight:600">Лучшая ночь</span>
+        <span style="font-size:15px;font-weight:700;color:${GREEN}">${sgn(g.bestNight)}</span></div>
+    </div>
+
+    <div class="h3">Постоянные расходы</div>
+    <div class="g3">
+      <div class="stat"><span class="muted" style="font-size:11px">Зарплаты</span><span class="num" style="font-size:15px">${fmt(payroll())}</span></div>
+      <div class="stat"><span class="muted" style="font-size:11px">Залы</span><span class="num" style="font-size:15px">${fmt(upkeep())}</span></div>
+      <div class="stat"><span class="muted" style="font-size:11px">Проценты</span><span class="num" style="font-size:15px">${fmt(Math.round(g.debt*0.05))}</span></div>
+    </div>
+
+    ${r ? `<div class="card" style="padding:14px;display:flex;flex-direction:column;gap:7px">
+      <div class="h3" style="font-size:12px">Прошлая ночь</div>
+      ${r.rows.map(x=>`<div class="row"><span style="font-size:12.5px" class="muted">${x.name}</span><span style="font-size:12.5px;font-weight:700;color:${GOLD}">${fmt(x.rev)}</span></div>`).join('')}
+    </div>` : ''}
+
+    <div class="h3">Кредит</div>
+    <div class="muted" style="font-size:12px;margin-top:-6px">5% от долга списывается каждую ночь. Лимит 250 000.</div>
+    <div class="g3">
+      <button class="btn-ghost" style="padding:11px" ${A(()=>loan(50000))}>+50 000</button>
+      <button class="btn-ghost" style="padding:11px" ${A(()=>loan(100000))}>+100 000</button>
+      <button class="btn-ghost" style="padding:11px" ${A(repay)}>Погасить</button>
+    </div>
+
+    <div class="h3">Вложения в безопасность</div>
+    ${upg}
+  </div>`;
+}
+
+/* ---------- ещё ---------- */
+function scrMore() {
+  const goals = GOALS.map(gl => {
+    const done = !!g.goals[gl.id];
+    return `<div class="card" style="display:flex;gap:11px;align-items:center;padding:13px;opacity:${done?.6:1}">
+      <div class="ico" style="background:${done?'rgba(79,196,127,.12)':'rgba(232,194,104,.12)'};color:${done?GREEN:GOLD}">${done?'✓':'✦'}</div>
+      <div style="flex:1"><div style="font-size:13.5px;font-weight:600;${done?'text-decoration:line-through':''}">${gl.name}</div>
+        <div class="muted" style="font-size:11.5px">${gl.hint}</div></div>
+      <div style="font-size:12.5px;font-weight:700;color:${done?GREEN:GOLD}">${fmt(gl.rew)}</div></div>`;
+  }).join('');
+  const lvl = g.level, next = LEVELS[lvl] || null;
+  return `<div class="pad">
+    <div class="h2">Ещё</div>
+    <div class="hero" style="border-radius:18px">
+      <div class="row"><span class="muted" style="font-size:12.5px">Уровень заведения</span>
+        <span class="pill">${lvl} · ${levelTitle(lvl)}</span></div>
+      ${next ? `<div class="bar"><i style="background:${GOLD};width:${clamp((g.totalEarned-LEVELS[lvl-1])/(next-LEVELS[lvl-1])*100)}%"></i></div>
+        <div class="muted" style="font-size:11.5px">до следующего уровня ${fmt(next-g.totalEarned)} прибыли</div>` :
+        `<div class="muted" style="font-size:11.5px">Максимальный уровень. Ты построил синдикат.</div>`}
+      <div class="row"><span class="muted" style="font-size:12.5px">Ночей пережито</span><span style="font-weight:700">${g.nights}</span></div>
+    </div>
+    <div class="card tap" style="padding:14px;display:flex;gap:12px;align-items:center;border-color:rgba(232,194,104,.35)" ${A(() => go('shop'))}>
+      <div class="ico" style="background:rgba(232,194,104,.12);color:${GOLD}">⭐</div>
+      <div style="flex:1"><div style="font-size:13.5px;font-weight:600">Магазин${g.plus?' · Ночная смена+':''}</div>
+        <div class="muted" style="font-size:11.5px">Консультант, второй шанс, капитал</div></div>
+      <div style="color:rgba(242,238,228,.35)">›</div></div>
+
+    <div class="h3">Цели</div>${goals}
+    <button class="btn-ghost" ${A(share)}>✦ Поделиться результатом</button>
+    <button class="btn-ghost" style="border-color:rgba(224,82,82,.3);color:#f0a0a0" ${A(confirmReset)}>Начать заново</button>
+    <div style="text-align:center;padding:14px 0 4px;display:flex;flex-direction:column;gap:6px;align-items:center">
+      <div style="color:${GOLD};opacity:.55">${crown(22)}</div>
+      <div style="font-family:'Unbounded';font-size:11px;letter-spacing:.14em;color:rgba(242,238,228,.4)">НОЧНАЯ СМЕНА</div>
+      <div style="font-size:11px;letter-spacing:.1em;color:rgba(242,238,228,.28)">проект by pinla group</div>
+    </div>
+  </div>`;
+}
+
+function share() {
+  const t = `«${g.name}» — ночь ${g.day}, ${fmt(g.money)} жет. в сейфе, уровень ${g.level}: ${levelTitle(g.level)}. Пережито ночей: ${g.nights}.`;
+  if (tg && tg.openTelegramLink) tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent('https://t.me/') + '&text=' + encodeURIComponent(t));
+  else { try { navigator.clipboard.writeText(t); } catch(e){} toast('Скопировано'); }
+}
+function confirmReset() {
+  openSheet(() => `<div style="display:flex;flex-direction:column;gap:14px">
+    <div class="h2" style="font-size:18px">Начать заново?</div>
+    <div class="sub" style="font-size:13.5px">Весь прогресс исчезнет: залы, команда, деньги и ${g.nights} пережитых ночей.</div>
+    <button class="btn" style="background:linear-gradient(160deg,#e88a8a,#c04c4c)" ${A(reset)}>Да, снести всё</button>
+    <button class="btn-ghost" ${A(closeSheet)}>Отмена</button></div>`);
+}
+function reset() {
+  g = newGame();
+  try { localStorage.removeItem(KEY); } catch(e){}
+  sheetFn = null; save(); render(); toast('Новая игра');
+}
+
+/* ---------- магазин ---------- */
+function scrShop() {
+  const items = SHOP.map(it => {
+    const has = owned(it);
+    return `<div class="card" style="padding:14px;display:flex;gap:12px;align-items:center;border-color:${it.id==='plus'?'rgba(232,194,104,.35)':'rgba(255,255,255,.08)'}">
+      <div class="ico" style="background:rgba(232,194,104,.12);color:${GOLD}">${ic(it.icon, 19)}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13.5px;font-weight:600">${it.name}</div>
+        <div class="muted" style="font-size:11.5px;line-height:1.4">${it.desc}</div></div>
+      ${has ? `<div style="font-size:12px;color:${GREEN};font-weight:700">есть ✓</div>`
+            : `<button class="btn-gold-o" style="white-space:nowrap" ${A(() => buy(it))}>${it.stars} ⭐</button>`}
+    </div>`;
+  }).join('');
+
+  return `<div class="pad">
+    <button class="back" ${A(() => go('more'))}>‹ Назад</button>
+    <div class="h2">Магазин</div>
+    <div class="muted" style="font-size:12.5px;margin-top:-6px">
+      Здесь не продают удачу: только информацию, спасение и капитал. Исход ночи купить нельзя.</div>
+
+    <div class="g3">
+      <div class="stat"><span class="muted" style="font-size:11px">Консультант</span><span class="num" style="font-size:17px;color:${GOLD}">${g.consult}</span></div>
+      <div class="stat"><span class="muted" style="font-size:11px">Спасений</span><span class="num" style="font-size:17px;color:${GOLD}">${g.revive + (g.plus && !g.plusReviveUsed ? 1 : 0)}</span></div>
+      <div class="stat"><span class="muted" style="font-size:11px">Подписка</span><span class="num" style="font-size:17px;color:${g.plus?GREEN:MUT}">${g.plus?'есть':'нет'}</span></div>
+    </div>
+
+    ${items}
+
+    <div class="warn" style="background:rgba(90,162,224,.07);border:1px solid rgba(90,162,224,.25);color:rgba(242,238,228,.65)">
+      <div style="color:${BLUE}">i</div>
+      <div>${online()
+        ? 'Оплата — звёздами Telegram. Счёт выставляет бот, покупки привязаны к аккаунту и вернутся после переустановки. Вопрос по оплате — напишите боту, вернём звёзды.'
+        : '<b>Демо-режим:</b> платёжный бэкенд не подключён, покупки выдаются бесплатно и хранятся только на этом устройстве.'}</div></div>
+
+    <div class="h3">Бесплатно</div>
+    <div class="muted" style="font-size:12px;margin-top:-6px">После прибыльной ночи можно посмотреть ролик и удвоить заработок — это оплачивает рекламная сеть, а не ты.</div>
+  </div>`;
+}
+
+/* ---------- второй шанс ---------- */
+const canRevive = () => g.revive > 0 || (g.plus && !g.plusReviveUsed);
+async function revive() {
+  if (!canRevive()) return;
+  if (g.revive > 0) { if (!await spend('revive')) { render(); return toast('Спасение недоступно'); } }
+  else g.plusReviveUsed = true;
+  g.over = null;
+  g.money = Math.max(g.money, 60000);
+  g.debt = 0;
+  g.heat = clamp(g.heat - 45);
+  g.morale = clamp(g.morale + 20);
+  g.staff.forEach(s => s.mood = clamp(s.mood + 20));
+  g.screen = 'home'; save(); render();
+  notif('success'); toast('Инвестор выкупил долги. Заведение работает.');
+}
+
+/* ---------- финал ---------- */
+function scrOver() {
+  const o = g.over;
+  if (!o) { g.screen = 'home'; return scrHome(); }
+  return `<div class="pad" style="justify-content:center;min-height:100%;gap:18px;padding:28px">
+    <div style="width:88px;height:88px;border-radius:24px;background:rgba(224,82,82,.1);border:1px solid rgba(224,82,82,.4);display:flex;align-items:center;justify-content:center;font-size:38px;color:${RED}">✕</div>
+    <div class="h1" style="font-size:26px;line-height:1.25">${o.t}</div>
+    <div class="sub">${o.s}</div>
+    <div class="card" style="padding:15px;display:flex;flex-direction:column;gap:10px">
+      <div class="row"><span class="muted" style="font-size:13px">Заведение</span><span style="font-weight:700">${esc(g.name)}</span></div>
+      <div class="row"><span class="muted" style="font-size:13px">Ночей пережито</span><span style="font-weight:700">${g.nights}</span></div>
+      <div class="row"><span class="muted" style="font-size:13px">Всего заработано</span><span style="font-weight:700;color:${GOLD}">${fmt(g.totalEarned)}</span></div>
+      <div class="row"><span class="muted" style="font-size:13px">Лучшая ночь</span><span style="font-weight:700;color:${GREEN}">${sgn(g.bestNight)}</span></div>
+      <div class="row"><span class="muted" style="font-size:13px">Уровень</span><span style="font-weight:700">${g.level} · ${levelTitle(g.level)}</span></div>
+    </div>
+    ${canRevive() ? `<button class="btn" ${A(revive)}>↺ Второй шанс · инвестор выкупит долги</button>
+      <button class="btn-ghost" ${A(reset)}>Начать заново</button>`
+      : `<button class="btn" ${A(reset)}>Попробовать снова</button>
+         <button class="btn-ghost" ${A(() => go('shop'))}>↺ Второй шанс — в магазине</button>`}
+    <button class="btn-ghost" ${A(share)}>Поделиться результатом</button></div>`;
+}
+
+/* ============================ рендер ============================ */
+const SCREENS = { onboard:scrOnboard, name:scrName, hire0:scrHire0, home:scrHome, report:scrReport,
+  event:scrEvent, evres:scrEvRes, staff:scrStaff, finance:scrFinance, more:scrMore,
+  shop:scrShop, over:scrOver };
+const TABBED = ['home','staff','finance','more'];
+const PLAIN = ['onboard','name','hire0','over'];
+function go(s) { g.screen = s; save(); render(); const el = document.getElementById('screen'); if (el) el.scrollTop = 0; }
+
+function render() {
+  ACTS = {};
+  const scr = document.getElementById('screen');
+  scr.innerHTML = (SCREENS[g.screen] || scrHome)();
+  const plain = PLAIN.includes(g.screen);
+  scr.style.display = plain ? 'flex' : 'block';
+  scr.style.flexDirection = 'column';
+
+  // шапка
+  document.getElementById('topbar').innerHTML = plain
+    ? `<div class="topbar"><div class="brand" style="display:flex;align-items:center;gap:8px">
+        <div style="color:${GOLD}">${crown(15)}</div>
+        <span style="font-family:'Unbounded';font-size:11px;letter-spacing:.14em;color:rgba(242,238,228,.6)">НОЧНАЯ СМЕНА</span></div></div>`
+    : `<div class="topbar">
+        <div style="min-width:0">
+          <div class="tb-name">${esc(g.name || 'Казино')}</div>
+          <div class="tb-sub">ур. ${g.level} · ${levelTitle(g.level)} · ночь ${g.day}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          ${g.debt ? `<span class="pill" style="background:rgba(224,82,82,.12);border-color:rgba(224,82,82,.35);color:#f0a0a0">долг ${fmt(g.debt)}</span>` : ''}
+          <div><div class="tb-money" style="color:${g.money<0?RED:GOLD}">${fmt(g.money)}</div>
+            <div class="tb-sub" style="text-align:right">жетонов</div></div>
+        </div></div>`;
+
+  // таббар
+  const tabs = [['home','⌂','Зал'],['staff','♟','Команда'],['finance','▤','Финансы'],['more','✦','Ещё']];
+  document.getElementById('tabbar').innerHTML = TABBED.includes(g.screen)
+    ? `<div class="tabbar">${tabs.map(([id,ic,nm]) => {
+        const c = g.screen === id ? GOLD : 'rgba(242,238,228,.4)';
+        return `<button class="tab" ${A(() => go(id))}><span class="ic" style="color:${c}">${ic}</span><span class="lb" style="color:${c}">${nm}</span></button>`;
+      }).join('')}</div>` : '';
+
+  renderSheet();
+
+  const input = document.getElementById('nameInput');
+  if (input) input.addEventListener('input', e => {
+    g.name = e.target.value; save();
+    const b = scr.querySelector('.btn'); if (b) b.disabled = !e.target.value.trim();
+  });
+
+  if (tg) { try {
+    if (['report','event','evres'].includes(g.screen)) tg.BackButton.hide();
+    else tg.BackButton.hide();
+  } catch(e){} }
+}
+
+/* ============================ старт ============================ */
+g = load() || newGame();
+if (g.screen === 'report' && !g.report) g.screen = 'home';
+if (g.screen === 'event' && !g.evq.length) g.screen = 'home';
+if (online()) syncShop();          // права покупателя — с сервера, а не из localStorage
+render();
+</script>
+</body>
+</html>
